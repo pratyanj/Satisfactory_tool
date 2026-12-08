@@ -256,31 +256,31 @@ function TopToolbar({ nodes, setNodes, selectionMode, setSelectionMode, onExpand
   };
 
   return (
-    <Panel position="top-left" className={`sf-graph-panel ${isFullscreen ? 'is-fullscreen' : ''} flex items-center gap-2 bg-[#151619]/90 backdrop-blur-md p-1.5 rounded-xl shadow-lg border border-[#2a2d33] pointer-events-auto`}>
-      <div className="flex bg-[#101114] p-0.5 rounded-lg border border-[#2a2d33]">
-        <button onClick={() => setSelectionMode(false)} className={`p-2 rounded-md transition-colors ${!selectionMode ? 'bg-[#243142] text-blue-400' : 'text-[#8E9299] hover:text-white hover:bg-[#1c1e22]'}`} title="Pan & Move"><Hand className="w-4 h-4" /></button>
-        <button onClick={() => setSelectionMode(true)} className={`p-2 rounded-md transition-colors ${selectionMode ? 'bg-[#243142] text-blue-400' : 'text-[#8E9299] hover:text-white hover:bg-[#1c1e22]'}`} title="Select Multiple"><MousePointer2 className="w-4 h-4" /></button>
+    <Panel position="top-left" className={`sf-graph-panel ${isFullscreen ? 'is-fullscreen' : ''} sf-plate-bar pointer-events-auto`}>
+      <div className="flex items-center bg-[#0c0f15] p-0.5 rounded-[5px] border border-[#1e2432] shrink-0">
+        <button onClick={() => setSelectionMode(false)} className={`p-1.5 rounded-[4px] transition-colors cursor-pointer ${!selectionMode ? 'bg-[#f48721] text-[#090b0f]' : 'text-[#7c8596] hover:text-white hover:bg-[#141925]'}`} title="Pan & Move"><Hand className="w-3.5 h-3.5" /></button>
+        <button onClick={() => setSelectionMode(true)} className={`p-1.5 rounded-[4px] transition-colors cursor-pointer ${selectionMode ? 'bg-[#f48721] text-[#090b0f]' : 'text-[#7c8596] hover:text-white hover:bg-[#141925]'}`} title="Select Multiple"><MousePointer2 className="w-3.5 h-3.5" /></button>
       </div>
 
-      <div className="w-[1px] h-6 bg-[#2a2d33] mx-1" />
+      <div className="w-px h-5 bg-[#262e40] shrink-0" />
 
       {selectedNodes.length === 1 && selectedNodes[0].type === 'machine' && (selectedNodes[0].data.machines as number) > 1 && (
-        <button onClick={onExpand} className="flex items-center gap-1.5 bg-[#4B2F83] hover:bg-[#5a3a9e] border border-[#6d4cb8] transition-all text-white px-3 py-1.5 rounded-lg text-xs font-semibold mr-1" title="Expand Array"><SplitSquareHorizontal className="w-4 h-4" /> Expand Array</button>
+        <button onClick={onExpand} className="sf-bar-btn !bg-[#4B2F83] hover:!bg-[#5a3a9e] !border-[#6d4cb8] !text-white" title="Expand Array"><SplitSquareHorizontal className="w-3.5 h-3.5" /> Expand Array</button>
       )}
 
       {selectedNodes.length > 1 && (
-        <button onClick={handleGroup} className="flex items-center gap-1.5 bg-[#243142] hover:bg-[#324559] border border-[#415a78] transition-all text-white px-3 py-1.5 rounded-lg text-xs font-semibold" title="Group Selected"><Plus className="w-4 h-4" /> Group</button>
+        <button onClick={handleGroup} className="sf-bar-btn !bg-[#1b2434] hover:!bg-[#243146] !border-[#32435f] !text-white" title="Group Selected"><Plus className="w-3.5 h-3.5" /> Group</button>
       )}
 
       {selectedGroups.length > 0 && (
-        <button onClick={handleUngroup} className="flex items-center gap-1.5 bg-[#422424] hover:bg-[#593232] border border-[#784141] transition-all text-red-100 px-3 py-1.5 rounded-lg text-xs font-semibold" title="Ungroup Selected"><Ungroup className="w-4 h-4" /> Ungroup</button>
+        <button onClick={handleUngroup} className="sf-bar-btn !bg-[#422424] hover:!bg-[#593232] !border-[#784141] !text-red-100" title="Ungroup Selected"><Ungroup className="w-3.5 h-3.5" /> Ungroup</button>
       )}
 
       {(selectedNodes.length <= 1 && selectedGroups.length === 0) && (
-        <div className="flex gap-1">
-          <button disabled={isExporting} className="flex items-center gap-1.5 sf-primary-btn px-4 py-2 text-xs font-bold tracking-widest uppercase mr-2 disabled:opacity-50" onClick={onLayout} title="Auto-group & layout"><span className="sf-btn-scanner absolute inset-0 pointer-events-none z-10" /><span className="relative z-20 flex items-center gap-1.5"><WandSparkles className="w-4 h-4 text-white" /> AI Design Layout</span></button>
-          <button disabled={isExporting} className="flex items-center gap-1.5 sf-secondary-btn px-3 py-2 text-[10px] font-bold tracking-widest uppercase disabled:opacity-50" onClick={() => onExport('png')}><span className="relative z-20 flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> PNG</span></button>
-          <button disabled={isExporting} className="flex items-center gap-1.5 sf-secondary-btn px-3 py-2 text-[10px] font-bold tracking-widest uppercase disabled:opacity-50" onClick={() => onExport('svg')}><span className="relative z-20 flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> SVG</span></button>
+        <div className="flex gap-1.5 items-center shrink-0">
+          <button disabled={isExporting} className="sf-bar-btn sf-bar-btn--orange" onClick={onLayout} title="Auto-group & layout"><WandSparkles className="w-3.5 h-3.5" /> AI Design Layout</button>
+          <button disabled={isExporting} className="sf-bar-btn" onClick={() => onExport('png')}><Download className="w-3 h-3" /> PNG</button>
+          <button disabled={isExporting} className="sf-bar-btn" onClick={() => onExport('svg')}><Download className="w-3 h-3" /> SVG</button>
         </div>
       )}
     </Panel>
@@ -416,9 +416,9 @@ function FactoryGraphInner({
     // Machine card: ~340px wide, ~160px tall
     // Logistics node: 48x48px
     const PAD        = 24;   // group inner padding
-    const LOGI_W     = 48;   // splitter / merger width
-    const MACH_W     = 380;  // machine card width
-    const ROW_H      = 170;  // vertical spacing between rows
+    const LOGI_W     = 56;   // splitter / merger width
+    const MACH_W     = 344;  // machine card width
+    const ROW_H      = 150;  // vertical spacing between rows
     const LOGI_OFF   = (ROW_H - LOGI_W) / 2; // vertical centering offset for logistics nodes
 
     // Column X positions (left edge of each node)
@@ -636,8 +636,8 @@ function FactoryGraphInner({
     newGroups.forEach(g => childrenMap.set(g.id, []));
 
     currentNodes.forEach(n => {
-      let w = 380, h = 160;
-      if (n.type === 'logistics') { w = 48; h = 48; }
+      let w = 344, h = 136;
+      if (n.type === 'logistics') { w = 56; h = 56; }
       else if (n.type === 'customGroup') { w = 100; h = 100; }
       const elkNode = { id: n.id, width: w, height: h, layoutOptions: n.type === 'customGroup' ? { 'elk.padding': '[top=40,left=20,bottom=20,right=20]' } : undefined };
       if ((n as Node).parentId) {
@@ -814,27 +814,23 @@ function FactoryGraphInner({
               to { transform: translateX(0); opacity: 1; }
             }
           `}</style>
-          <div className="absolute top-4 right-4 bottom-4 w-[340px] bg-[#0c0d0f]/95 border border-[#2a2d33] rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.9)] z-40 flex flex-col pointer-events-auto backdrop-blur-lg transition-all duration-300 transform translate-x-0 animate-[tunerSlideIn_0.25s_ease-out]">
-            {/* Bezel Corner Screws */}
-            <div className="sf-card-screw sf-card-screw-tl" />
-            <div className="sf-card-screw sf-card-screw-tr" />
-            <div className="sf-card-screw sf-card-screw-bl" />
-            <div className="sf-card-screw sf-card-screw-br" />
-
-            {/* Header section with hazard stripes */}
-            <div className="flex items-center justify-between border-b border-[#2a2d33] p-4 bg-[#121316]/50 relative rounded-t-xl overflow-hidden shrink-0">
-              <div className="sf-card-stripes-tl" style={{ opacity: 0.3 }} />
-              <div>
-                <h3 className="font-extrabold tracking-widest text-[#f48721] font-mono text-[13px] uppercase">
-                  FICSIT MACHINE TUNER
-                </h3>
-                <span className="text-[8px] text-[#8E9299] font-mono tracking-wider block mt-0.5">
-                  NODE SELECTOR OVERLOAD OVERRIDE
-                </span>
+          <div className="sf-plate absolute top-3 right-3 bottom-3 w-[340px] z-40 pointer-events-auto transition-all duration-300 transform translate-x-0 animate-[tunerSlideIn_0.25s_ease-out]">
+            {/* Machined Header */}
+            <div className="sf-plate-head shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="ib-plate-hazard w-3 h-3" aria-hidden="true" />
+                <div>
+                  <h3 className="font-extrabold tracking-[0.14em] text-[#f48721] font-mono text-[11px] uppercase leading-tight">
+                    FICSIT // MACHINE TUNER
+                  </h3>
+                  <span className="text-[8px] text-[#64748b] font-mono tracking-wider block">
+                    NODE OVERLOAD & CLOCK OVERRIDE
+                  </span>
+                </div>
               </div>
               <button 
                 onClick={() => setSelectedNodeId(null)}
-                className="w-6 h-6 rounded bg-[#1c1e22]/50 hover:bg-red-500/20 text-[#8E9299] hover:text-red-400 border border-[#2a2d33] hover:border-red-500/30 flex items-center justify-center transition-all cursor-pointer text-xs"
+                className="w-6 h-6 rounded bg-[#121620] hover:bg-red-500/20 text-[#7c8596] hover:text-red-400 border border-[#222838] hover:border-red-500/35 flex items-center justify-center transition-all cursor-pointer text-xs shrink-0"
                 title="Close Tuner"
               >
                 ✕
@@ -842,60 +838,60 @@ function FactoryGraphInner({
             </div>
 
             {/* Content Body */}
-            <div className="flex-grow overflow-y-auto p-4 flex flex-col gap-5">
+            <div className="sf-plate-well flex-grow overflow-y-auto p-3.5 flex flex-col gap-4 sf-tscroll">
               
               {/* Machine Summary Box */}
-              <div className="bg-[#050607] border border-[#1d2024] rounded-lg p-3 relative shrink-0 flex flex-col gap-2.5">
+              <div className="sf-plate-subwell p-3 relative shrink-0 flex flex-col gap-2.5">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-[#121316] border border-[#23252a] rounded-lg p-1 flex items-center justify-center shrink-0 shadow-inner overflow-hidden">
+                  <div className="sf-target-bay">
                     {(selectedNode.data.itemId || selectedNode.data.itemImageUrl) && (
                       <AppImage
                         idKey={selectedNode.data.itemId as string | undefined}
                         fallbackUrl={selectedNode.data.itemImageUrl as string | undefined}
-                        className="w-10 h-10 object-contain filter drop-shadow(0 2px 4px rgba(0,0,0,0.5))"
+                        className="w-8 h-8 object-contain filter drop-shadow(0 2px 4px rgba(0,0,0,0.5))"
                         alt={selectedNode.data.item as string}
                       />
                     )}
                   </div>
                   <div className="min-w-0 flex-grow">
-                    <span className="text-[8px] font-black tracking-widest text-[#7e828a] uppercase block">
+                    <span className="text-[8px] font-mono font-black tracking-widest text-[#64748b] uppercase block">
                       ACTIVE NODE
                     </span>
                     {/* Wrap long names (e.g. "Electromagnetic Control Rod") instead of clipping */}
-                    <span className="text-[14px] font-black text-white uppercase leading-[1.1] line-clamp-2 break-words block mt-0.5">
+                    <span className="text-[13.5px] font-extrabold text-[#f1f5f9] uppercase leading-[1.15] line-clamp-2 break-words block mt-0.5">
                       {selectedNode.data.item as string}
                     </span>
-                    <span className="text-[9px] text-[#f48721] font-bold font-mono block truncate mt-0.5">
-                      {machines[selectedNode.data.machineId as string]?.name || (selectedNode.data.machineId as string)} x{Number(previewMachines.toFixed(2))}
+                    <span className="text-[9.5px] text-[#f48721] font-bold font-mono block truncate mt-0.5">
+                      {machines[selectedNode.data.machineId as string]?.name || (selectedNode.data.machineId as string)} ×{Number(previewMachines.toFixed(2))}
                     </span>
                   </div>
                 </div>
 
-                <div className="h-[1px] bg-[#1d2024]" />
+                <div className="h-[1px] bg-[#1e2432]" />
 
                 {/* Base Stats Row — Output is fixed; Machines & Power update live with the clock */}
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="bg-[#0c0d0f] border border-[#1c1d20] p-1.5 rounded">
-                    <span className="text-[7.5px] font-black tracking-wider text-[#7e828a] uppercase block">
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="bg-[#0c0f15] border border-[#1a202d] p-1.5 rounded">
+                    <span className="text-[7.5px] font-mono font-black tracking-wider text-[#64748b] uppercase block">
                       OUTPUT FLOW
                     </span>
-                    <span className="text-sm font-extrabold font-mono text-white mt-0.5 block">
-                      {Number((selectedNode.data.rate as number).toFixed(1))}/min
+                    <span className="text-xs font-extrabold font-mono text-[#f1f5f9] mt-0.5 block tabular-nums">
+                      {Number((selectedNode.data.rate as number).toFixed(1))}/m
                     </span>
                   </div>
-                  <div className="bg-[#0c0d0f] border border-[#1c1d20] p-1.5 rounded">
-                    <span className="text-[7.5px] font-black tracking-wider text-[#7e828a] uppercase block">
+                  <div className="bg-[#0c0f15] border border-[#1a202d] p-1.5 rounded">
+                    <span className="text-[7.5px] font-mono font-black tracking-wider text-[#64748b] uppercase block">
                       MACHINES
                     </span>
-                    <span className="text-sm font-extrabold font-mono text-yellow-400 mt-0.5 block">
-                      x{Number(previewMachines.toFixed(2))}
+                    <span className="text-xs font-extrabold font-mono text-[#4ade80] mt-0.5 block tabular-nums">
+                      ×{Number(previewMachines.toFixed(2))}
                     </span>
                   </div>
-                  <div className="bg-[#0c0d0f] border border-[#1c1d20] p-1.5 rounded">
-                    <span className="text-[7.5px] font-black tracking-wider text-[#7e828a] uppercase block">
-                      POWER USAGE
+                  <div className="bg-[#0c0f15] border border-[#1a202d] p-1.5 rounded">
+                    <span className="text-[7.5px] font-mono font-black tracking-wider text-[#64748b] uppercase block">
+                      POWER
                     </span>
-                    <span className="text-sm font-extrabold font-mono text-orange-400 mt-0.5 block">
+                    <span className="text-xs font-extrabold font-mono text-[#f48721] mt-0.5 block tabular-nums">
                       {previewPower.toFixed(1)} MW
                     </span>
                   </div>
@@ -1065,16 +1061,16 @@ function FactoryGraphInner({
             </div>
 
             {/* Footer reset button */}
-            <div className="border-t border-[#2a2d33] p-4 bg-[#121316]/50 flex items-center justify-between rounded-b-xl gap-2 shrink-0">
+            <div className="sf-plate-head p-2.5 flex items-center justify-between gap-2 shrink-0">
               <button 
                 onClick={handleResetNode}
-                className="flex-grow py-2 text-[10px] font-bold tracking-wider uppercase bg-[#1c1e22]/50 hover:bg-[#25282d] border border-[#2a2d33] hover:border-[#3a3e47] text-[#8E9299] hover:text-white rounded-lg transition-colors cursor-pointer text-center"
+                className="flex-grow py-1.5 text-[10px] font-mono font-bold tracking-wider uppercase bg-[#121620] hover:bg-[#1a202e] border border-[#222838] hover:border-[#364158] text-[#94a3b8] hover:text-white rounded transition-colors cursor-pointer text-center"
               >
                 Reset
               </button>
               <button 
                 onClick={() => setSelectedNodeId(null)}
-                className="flex-grow py-2 text-[10px] font-bold tracking-wider uppercase sf-primary-btn rounded-lg text-center cursor-pointer"
+                className="sf-bar-btn sf-bar-btn--orange flex-grow text-center"
               >
                 Done
               </button>

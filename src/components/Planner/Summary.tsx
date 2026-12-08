@@ -60,118 +60,74 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
   const power = formatPowerCompact(summary.totalPower);
 
   return (
-    <div
-      className="relative w-full h-full text-white flex flex-col"
-      style={{
-        background: 'linear-gradient(180deg, #1a1c20 0%, #111315 100%)',
-        border: '1px solid #23262d',
-        clipPath: 'polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px)',
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 32px rgba(0,0,0,0.7)',
-      }}
-    >
-      {/* Top orange accent bar */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 40,
-          right: 40,
-          height: '2px',
-          background: 'linear-gradient(90deg, transparent, #f48721, transparent)',
-          opacity: 0.7,
-        }}
-      />
-
-      {/* Corner accent – top-left chamfer highlight */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: 0,
-          height: 0,
-          borderTop: '12px solid #f48721',
-          borderRight: '12px solid transparent',
-        }}
-      />
-
-      {/* Panel header label */}
-      <div className="flex items-center gap-3 px-4 pt-2.5 pb-2 border-b border-[#23262d]">
-        <div
-          style={{
-            width: 3,
-            height: 14,
-            background: 'linear-gradient(180deg, #f48721, #c45700)',
-            borderRadius: 2,
-          }}
-        />
-        <span className="text-[9px] font-mono tracking-[0.25em] text-[#f48721] uppercase font-bold">
-          FICSIT // Production Summary
-        </span>
-        <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, #f4872130, transparent)' }} />
-        {activeWorld && worldBadges.length > 0 && (
+    <div className="sf-plate relative w-full h-full text-white">
+      {/* Machined Panel Header */}
+      <div className="sf-plate-head">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="ib-plate-hazard" aria-hidden="true" />
+          <span className="sf-plate-head-title truncate">
+            FICSIT // Production Summary
+          </span>
+        </div>
+        {activeWorld && worldBadges.length > 0 ? (
           <div className="flex items-center gap-1 shrink-0">
             {worldBadges.map((badge) => (
               <span
                 key={badge}
-                className="text-[8px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded font-bold"
-                style={{
-                  background: 'rgba(244,135,33,0.12)',
-                  border: '1px solid rgba(244,135,33,0.35)',
-                  color: '#f48721',
-                }}
+                className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded font-bold text-[#f48721] bg-[#f48721]/12 border border-[#f48721]/35"
               >
                 {badge}
               </span>
             ))}
           </div>
+        ) : (
+          <span className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded font-bold text-[#4ade80] bg-[#22c55e]/10 border border-[#22c55e]/30 shrink-0">
+            LIVE // TELEMETRY
+          </span>
         )}
       </div>
 
-      {/* Content */}
-      <div className="flex flex-col gap-3 p-3.5 flex-1 select-none min-h-0">
+      {/* Recessed Summary Well */}
+      <div className="sf-plate-well flex flex-col gap-3 p-3.5 flex-1 select-none min-h-0">
         {/* Top KPI Telemetry Strip */}
         <div className="grid grid-cols-3 gap-2">
           {/* Power Required */}
           <div
-            className="flex flex-col justify-between px-3 py-2 rounded"
-            style={{
-              background: 'linear-gradient(180deg, rgba(244,135,33,0.08) 0%, #0d0f12 100%)',
-              border: '1px solid rgba(244,135,33,0.25)',
-            }}
+            className="sf-kpi-card"
+            style={{ '--kpi-accent': '#f48721' } as React.CSSProperties}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[8px] font-mono tracking-[0.18em] text-[#8E9299] uppercase">Power Load</span>
+              <span className="text-[8.5px] font-mono tracking-[0.16em] text-[#7c8596] uppercase font-bold">Power Load</span>
               <Zap size={11} className="text-[#f48721]" />
             </div>
-            <div className="flex items-baseline gap-1 mt-1 flex-wrap">
+            <div className="flex items-baseline gap-1 mt-1.5 flex-wrap">
               <span
-                className="text-xl font-black text-[#f48721] font-mono leading-none"
+                className="text-xl font-black text-[#f48721] font-mono leading-none tabular-nums"
                 style={{ textShadow: '0 0 10px rgba(244,135,33,0.18)' }}
               >
                 {power.main}
               </span>
-              <span className="text-[9px] font-bold text-[#8E9299] font-mono uppercase">{power.unit}</span>
+              <span className="text-[9px] font-bold text-[#7c8596] font-mono uppercase">{power.unit}</span>
               {power.sub && (
-                <span className="text-[9px] font-mono text-[#6b7280] ml-auto">{power.sub}</span>
+                <span className="text-[9px] font-mono text-[#64748b] ml-auto">{power.sub}</span>
               )}
             </div>
           </div>
 
           {/* Total Machines */}
           <div
-            className="flex flex-col justify-between px-3 py-2 rounded"
-            style={{ background: '#0d0f12', border: '1px solid #1e2128' }}
+            className="sf-kpi-card"
+            style={{ '--kpi-accent': '#22c55e' } as React.CSSProperties}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[8px] font-mono tracking-[0.18em] text-[#8E9299] uppercase">Machines</span>
-              <Cpu size={11} className="text-[#00e676]" />
+              <span className="text-[8.5px] font-mono tracking-[0.16em] text-[#7c8596] uppercase font-bold">Machines</span>
+              <Cpu size={11} className="text-[#4ade80]" />
             </div>
-            <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl font-black text-[#00e676] font-mono leading-none">
+            <div className="flex items-baseline gap-1.5 mt-1.5">
+              <span className="text-xl font-black text-[#4ade80] font-mono leading-none tabular-nums">
                 {totalBuildings.toLocaleString()}
               </span>
-              <span className="text-[9px] font-mono text-[#6b7280] ml-auto">
+              <span className="text-[9px] font-mono text-[#64748b] ml-auto">
                 {buildingEntries.length} {buildingEntries.length === 1 ? 'type' : 'types'}
               </span>
             </div>
@@ -179,19 +135,19 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
 
           {/* Raw Intake */}
           <div
-            className="flex flex-col justify-between px-3 py-2 rounded"
-            style={{ background: '#0d0f12', border: '1px solid #1e2128' }}
+            className="sf-kpi-card"
+            style={{ '--kpi-accent': '#38bdf8' } as React.CSSProperties}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[8px] font-mono tracking-[0.18em] text-[#8E9299] uppercase">Raw Intake</span>
+              <span className="text-[8.5px] font-mono tracking-[0.16em] text-[#7c8596] uppercase font-bold">Raw Intake</span>
               <Boxes size={11} className="text-[#38bdf8]" />
             </div>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-xl font-black text-[#38bdf8] font-mono leading-none">
+            <div className="flex items-baseline gap-1 mt-1.5">
+              <span className="text-xl font-black text-[#38bdf8] font-mono leading-none tabular-nums">
                 {Math.round(totalRawRate).toLocaleString()}
               </span>
-              <span className="text-[9px] font-mono text-[#8E9299]">/m</span>
-              <span className="text-[9px] font-mono text-[#6b7280] ml-auto">
+              <span className="text-[9px] font-mono text-[#7c8596]">/m</span>
+              <span className="text-[9px] font-mono text-[#64748b] ml-auto">
                 {rawEntries.length} {rawEntries.length === 1 ? 'src' : 'srcs'}
               </span>
             </div>
@@ -203,10 +159,10 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
           {/* Raw Inputs */}
           <div className="md:col-span-5 flex flex-col min-h-0">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[8px] font-mono tracking-[0.22em] text-[#6b7280] uppercase font-bold">
+              <span className="text-[8.5px] font-mono tracking-[0.2em] text-[#7c8596] uppercase font-bold">
                 Raw Inputs
               </span>
-              <span className="text-[8px] font-mono text-[#4b5563]">
+              <span className="text-[8.5px] font-mono text-[#64748b]">
                 {rawEntries.length} {rawEntries.length === 1 ? 'resource' : 'resources'}
               </span>
             </div>
@@ -217,13 +173,9 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                 return (
                   <div
                     key={itemId}
-                    className="relative shrink-0 min-h-[34px] overflow-hidden rounded px-2.5 py-1.5 flex items-center gap-2 transition-colors hover:border-[#38bdf850]"
-                    style={{ background: '#0d0f12', border: '1px solid #1e2128' }}
+                    className="sf-plate-subwell relative shrink-0 min-h-[36px] overflow-hidden px-2.5 py-1.5 flex items-center gap-2"
                   >
-                    <div
-                      className="w-6 h-6 rounded shrink-0 flex items-center justify-center overflow-hidden"
-                      style={{ background: '#15171c', border: '1px solid #23262e' }}
-                    >
+                    <div className="sf-plate-icon-well w-6 h-6 shrink-0 flex items-center justify-center overflow-hidden">
                       {(item?.imageUrl || itemId) && (
                         <AppImage
                           idKey={itemId}
@@ -233,10 +185,10 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                         />
                       )}
                     </div>
-                    <span className="font-semibold text-[11px] text-[#e4e3e0] truncate flex-1">
+                    <span className="font-semibold text-[11px] text-[#e2e8f0] truncate flex-1">
                       {item?.name || itemId}
                     </span>
-                    <span className="font-mono text-[11px] text-[#38bdf8] font-bold shrink-0">
+                    <span className="font-mono text-[11px] text-[#38bdf8] font-bold shrink-0 tabular-nums">
                       {formatRate(rate, itemId)}
                     </span>
                     <div
@@ -247,7 +199,7 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                         height: '2px',
                         width: `${barPct}%`,
                         background: 'linear-gradient(90deg, #38bdf8, #0284c7)',
-                        opacity: 0.7,
+                        opacity: 0.75,
                       }}
                     />
                   </div>
@@ -260,12 +212,12 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
           </div>
 
           {/* Buildings */}
-          <div className="md:col-span-7 flex flex-col min-h-0 md:border-l md:border-[#23262d] md:pl-3">
+          <div className="md:col-span-7 flex flex-col min-h-0 md:border-l md:border-[#1e2432] md:pl-3">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[8px] font-mono tracking-[0.22em] text-[#6b7280] uppercase font-bold">
+              <span className="text-[8.5px] font-mono tracking-[0.2em] text-[#7c8596] uppercase font-bold">
                 Buildings Required
               </span>
-              <span className="text-[8px] font-mono text-[#4b5563]">
+              <span className="text-[8.5px] font-mono text-[#64748b]">
                 {totalBuildings.toLocaleString()} total
               </span>
             </div>
@@ -276,13 +228,9 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                 return (
                   <div
                     key={machineId}
-                    className="flex items-center gap-2 rounded px-2 py-1.5 transition-colors hover:border-[#f4872145]"
-                    style={{ background: '#0d0f12', border: '1px solid #1e2128' }}
+                    className="sf-plate-subwell flex items-center gap-2 px-2 py-1.5"
                   >
-                    <div
-                      className="w-6 h-6 rounded shrink-0 flex items-center justify-center overflow-hidden"
-                      style={{ background: '#15171c', border: '1px solid #23262e' }}
-                    >
+                    <div className="sf-plate-icon-well w-6 h-6 shrink-0 flex items-center justify-center overflow-hidden">
                       {(machine?.imageUrl || machineId) && (
                         <AppImage
                           idKey={machineId}
@@ -292,10 +240,10 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                         />
                       )}
                     </div>
-                    <span className="text-[11px] text-[#d4d3d0] font-medium truncate flex-1">
+                    <span className="text-[11px] text-[#e2e8f0] font-medium truncate flex-1">
                       {machine?.name || machineId}
                     </span>
-                    <span className="font-mono text-[#f48721] font-extrabold text-[11px] shrink-0">
+                    <span className="font-mono text-[#f48721] font-extrabold text-[11px] shrink-0 tabular-nums">
                       ×{displayCount}
                     </span>
                   </div>
@@ -350,30 +298,6 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
           </div>
         )}
       </div>
-
-      {/* Bottom edge accent */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          right: 12,
-          left: 0,
-          height: '1px',
-          background: 'linear-gradient(90deg, transparent, #2a2d33 40%)',
-        }}
-      />
-      {/* Bottom-right chamfer highlight */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          right: 0,
-          width: 0,
-          height: 0,
-          borderBottom: '12px solid #f4872120',
-          borderLeft: '12px solid transparent',
-        }}
-      />
     </div>
   );
 }

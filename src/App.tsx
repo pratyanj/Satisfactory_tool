@@ -719,47 +719,40 @@ export default function App() {
               isGraphFullscreen ? 'fixed inset-0 z-50 w-screen h-screen' : ''
             }`}
           >
-            <div className="sf-graph-controls">
+            <div className="sf-graph-controls sf-plate-bar">
               <button
                 onClick={() => setLayoutMode('aggregated')}
                 disabled={isRecalculating}
-                className={`${layoutMode === 'aggregated' ? 'sf-primary-btn' : 'sf-secondary-btn'} px-4 py-2 text-[10px] font-bold tracking-widest uppercase disabled:opacity-50`}
+                className={`sf-bar-btn ${layoutMode === 'aggregated' ? 'sf-bar-btn--orange' : ''}`}
                 aria-label="Switch to aggregated view"
               >
-                {layoutMode === 'aggregated' && <span className="sf-btn-scanner absolute inset-0 pointer-events-none z-10" />}
-                <span className="relative z-20">
-                  <span className="desktop-text">Aggregated View</span>
-                  <span className="mobile-text">Aggregated</span>
-                </span>
+                <span className="desktop-text">Aggregated View</span>
+                <span className="mobile-text">Aggregated</span>
               </button>
               <button
                 onClick={() => setLayoutMode('expanded')}
                 disabled={isRecalculating}
-                className={`${layoutMode === 'expanded' ? 'sf-primary-btn' : 'sf-secondary-btn'} px-4 py-2 text-[10px] font-bold tracking-widest uppercase disabled:opacity-50`}
+                className={`sf-bar-btn ${layoutMode === 'expanded' ? 'sf-bar-btn--orange' : ''}`}
                 aria-label="Switch to machine view"
               >
-                {layoutMode === 'expanded' && <span className="sf-btn-scanner absolute inset-0 pointer-events-none z-10" />}
-                <span className="relative z-20">
-                  <span className="desktop-text">Machine View</span>
-                  <span className="mobile-text">Machine</span>
-                </span>
+                <span className="desktop-text">Machine View</span>
+                <span className="mobile-text">Machine</span>
               </button>
+              <div className="hidden sm:block w-px h-5 bg-[#262e40]" />
               <button
                 onClick={toggleFullscreen}
-                className="sf-secondary-btn px-4 py-2 text-[10px] font-bold tracking-widest uppercase flex items-center gap-1.5"
+                className="sf-bar-btn"
                 aria-label={isGraphFullscreen ? "Exit Fullscreen" : "Fullscreen"}
               >
-                <span className="relative z-20 flex items-center gap-1">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                    {isGraphFullscreen ? (
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 9L3 3m0 0l6-6M3 3v6M15 9l6-6m0 0l-6-6m6 6v6M9 15l-6 6m0 0l6 6m-6-6v-6M15 15l6 6m0 0l-6 6m6-6v-6" />
-                    ) : (
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75v4.5m0-4.5h-4.5m4.5 0L15 9M20.25 20.25v-4.5m0 4.5h-4.5m4.5 0L15 15" />
-                    )}
-                  </svg>
-                  <span className="desktop-text">{isGraphFullscreen ? 'Exit' : 'Fullscreen'}</span>
-                  <span className="mobile-text">{isGraphFullscreen ? 'Exit' : 'Full'}</span>
-                </span>
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  {isGraphFullscreen ? (
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 9L3 3m0 0l6-6M3 3v6M15 9l6-6m0 0l-6-6m6 6v6M9 15l-6 6m0 0l6 6m-6-6v-6M15 15l6 6m0 0l-6 6m6-6v-6" />
+                  ) : (
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75v4.5m0-4.5h-4.5m4.5 0L15 9M20.25 20.25v-4.5m0 4.5h-4.5m4.5 0L15 15" />
+                  )}
+                </svg>
+                <span className="desktop-text">{isGraphFullscreen ? 'Exit' : 'Fullscreen'}</span>
+                <span className="mobile-text">{isGraphFullscreen ? 'Exit' : 'Full'}</span>
               </button>
             </div>
             {isRecalculating && (
@@ -846,23 +839,8 @@ export default function App() {
                 )}
               </div>
 
-              {/* Bottom Side: Main Area */}
-              <div
-                className="flex flex-col h-[600px] shrink-0 relative sf-blueprint-bg overflow-hidden text-white"
-                style={{
-                  border: '1px solid #2a2d33',
-                  clipPath: 'polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px)',
-                  boxShadow: '0 8px 40px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.04)',
-                }}
-              >
-                {/* Corner accent – top-left chamfer highlight */}
-                <div style={{
-                  position: 'absolute', top: 0, left: 0, width: 0, height: 0,
-                  borderTop: '16px solid #f48721', borderRight: '16px solid transparent',
-                  zIndex: 30,
-                  pointerEvents: 'none',
-                }} />
-
+              {/* Bottom Side: Main Production Workspace Plate */}
+              <div className="sf-plate relative h-[620px] shrink-0 text-white overflow-hidden">
                 {/* 4-Tab Navigation Bar with collapse toggle */}
                 <div className="tab-bar">
                   {TAB_CONFIG.map((tab) => (
@@ -880,11 +858,11 @@ export default function App() {
                   {/* Collapse toggle — lives at the far right of the tab bar */}
                   <button
                     onClick={() => setControlsCollapsed(v => !v)}
-                    className="ml-auto px-3 py-1 text-[#8E9299] hover:text-white transition-colors flex items-center gap-1 text-xs font-mono shrink-0"
+                    className="ml-auto px-3 py-1.5 text-[#7c8596] hover:text-[#f48721] transition-colors flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider font-bold shrink-0 cursor-pointer"
                     title={controlsCollapsed ? 'Show controls' : 'Hide controls'}
                   >
                     <svg
-                      width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      width="13" height="13" viewBox="0 0 24 24" fill="none"
                       stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                       style={{ transform: controlsCollapsed ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s' }}
                     >
@@ -894,30 +872,15 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Tab Content — occupies all available vertical height so ReactFlow expands dynamically */}
-                <div className="relative overflow-hidden flex-1 min-h-0">
+                {/* Tab Content — recessed viewport well */}
+                <div className="sf-plate-well relative overflow-hidden flex-1 min-h-0">
                   {renderTabContent()}
                 </div>
-
-                {/* Bottom edge accent */}
-                <div style={{
-                  position: 'absolute', bottom: 0, right: 16, left: 0, height: '1px',
-                  background: 'linear-gradient(90deg, transparent, #2a2d33 40%)',
-                  pointerEvents: 'none',
-                  zIndex: 30,
-                }} />
-                {/* Bottom-right chamfer highlight */}
-                <div style={{
-                  position: 'absolute', bottom: 0, right: 0, width: 0, height: 0,
-                  borderBottom: '16px solid #f4872120', borderLeft: '16px solid transparent',
-                  pointerEvents: 'none',
-                  zIndex: 30,
-                }} />
               </div>
 
-              {/* Separate Diagnostics Dashboard below the blueprint main area */}
+              {/* Separate Diagnostics Dashboard Plate below the blueprint main area */}
               {mainTab === 'network_graph' && !isGraphFullscreen && (
-                <div className="w-full relative bg-[#0b0c0e] rounded-xl border border-[#2a2d33] overflow-hidden shadow-lg transition-all duration-300">
+                <div className="w-full relative">
                   <DiagnosticsTab
                     rootNode={rootNode}
                     summary={summary}

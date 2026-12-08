@@ -19,7 +19,9 @@ import {
   TrendingDown, 
   ShieldAlert, 
   RefreshCw,
-  FolderOpen
+  FolderOpen,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 interface DiagnosticsTabProps {
@@ -45,6 +47,7 @@ export function DiagnosticsTab({
   onSaveUploaded,
   onResolveAction,
 }: DiagnosticsTabProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const [mode, setMode] = useState<DiagnosticsMode>('theoretical');
   
   // Filtering states
@@ -154,118 +157,127 @@ export function DiagnosticsTab({
   };
 
   return (
-    <div className="relative w-full flex flex-col bg-[#0b0c0e] text-[#e4e3e0] p-4 box-border">
+    <div className="sf-plate relative w-full text-[#e4e3e0] box-border">
       {/* Component Styles */}
       <style>{`
-        .ficsit-hazard-bar {
-          background: repeating-linear-gradient(
-            -45deg,
-            #f48721,
-            #f48721 10px,
-            #111 10px,
-            #111 20px
-          );
-          height: 8px;
-          width: 100%;
-          border-radius: 4px;
-        }
         .glowing-circle {
           transition: stroke-dashoffset 0.8s ease-out;
         }
-        .issue-card {
-          background: linear-gradient(135deg, #121418 0%, #0d0e11 100%);
-          border: 1px solid #23262e;
-          box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-          transition: transform 0.2s, border-color 0.2s;
-        }
-        .issue-card:hover {
-          transform: translateY(-2px);
-          border-color: #f48721;
-        }
-        .gauge-metric {
-          background: #111317;
-          border: 1px solid #20232a;
-          box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
-        }
-        .ficsit-btn-active {
-          background: #f48721 !important;
-          color: black !important;
-          font-weight: 800;
-          box-shadow: 0 0 10px rgba(244, 135, 33, 0.4);
-        }
-        .pulse-red {
-          animation: pulseRed 2s infinite;
-        }
-        @keyframes pulseRed {
-          0% { box-shadow: 0 0 0 0 rgba(255, 23, 68, 0.4); }
-          70% { box-shadow: 0 0 0 10px rgba(255, 23, 68, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(255, 23, 68, 0); }
-        }
-        .ficsit-terminal-title {
-          font-family: 'Courier New', Courier, monospace;
-        }
       `}</style>
 
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-[#101216] border border-[#22252c] rounded-xl p-4 mb-4 gap-4 shadow-md relative overflow-hidden shrink-0">
-        {/* Flashing top border caution */}
-        <div className="absolute top-0 left-0 right-0 ficsit-hazard-bar" />
-        
-        <div className="mt-2">
-          <span className="text-[9px] font-black tracking-widest text-[#f48721] uppercase block ficsit-terminal-title">
-            FICSIT INC. FACTORY MONITORING & UTILITIES
-          </span>
-          <h1 className="text-xl md:text-2xl font-black text-white flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-[#f48721] animate-pulse" />
-            FACTORY DIAGNOSTICS & BOTTLENECK ANALYSIS
-          </h1>
-        </div>
+      {/* Machined Gunmetal Header */}
+      <div className="sf-plate-head flex-wrap">
+        <button
+          type="button"
+          onClick={() => setIsExpanded(prev => !prev)}
+          aria-expanded={isExpanded}
+          className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+        >
+          <span className="ib-plate-hazard" aria-hidden="true" />
+          <div className="flex flex-col min-w-0">
+            <span className="text-[9px] font-mono font-bold tracking-[0.18em] text-[#f48721] uppercase">
+              FICSIT INC. // FACTORY MONITORING
+            </span>
+            <h2 className="text-sm md:text-base font-extrabold text-[#f1f5f9] group-hover:text-white flex items-center gap-2 tracking-wide transition-colors">
+              <ShieldAlert className="w-4 h-4 text-[#f48721] shrink-0" />
+              <span className="truncate">FACTORY DIAGNOSTICS & BOTTLENECK ANALYSIS</span>
+            </h2>
+          </div>
+        </button>
 
-        {/* Toggle Mode slider */}
-        <div className="flex bg-[#08090a] p-1 rounded-lg border border-[#252831] relative z-10">
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0 relative z-10">
+          {!isExpanded && diagnostics && (
+            <span
+              className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-[#080a0f] border border-[#222838]"
+              style={{ color: getScoreColor(adjustedHealthScore) }}
+            >
+              {adjustedHealthScore}% Health · {diagnostics.issues.length} {diagnostics.issues.length === 1 ? 'Issue' : 'Issues'}
+            </span>
+          )}
+
+          {/* Toggle Mode slider (shown when expanded) */}
+          {isExpanded && (
+            <div className="flex bg-[#080a0f] p-1 rounded border border-[#222838]">
+              <button
+                type="button"
+                onClick={() => setMode('theoretical')}
+                className={`px-3.5 py-1.5 rounded text-[10px] font-mono uppercase tracking-wider font-extrabold transition-all cursor-pointer ${
+                  mode === 'theoretical'
+                    ? 'bg-[#f48721] text-[#080a0f]'
+                    : 'text-[#7c8596] hover:text-white'
+                }`}
+              >
+                Theoretical Plan
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('real')}
+                className={`px-3.5 py-1.5 rounded text-[10px] font-mono uppercase tracking-wider font-extrabold transition-all cursor-pointer ${
+                  mode === 'real'
+                    ? 'bg-[#f48721] text-[#080a0f]'
+                    : 'text-[#7c8596] hover:text-white'
+                }`}
+              >
+                Real Save File (.sav)
+              </button>
+            </div>
+          )}
+
+          {/* Dropdown page toggle button */}
           <button
-            onClick={() => setMode('theoretical')}
-            className={`px-4 py-2 rounded-md text-[10px] uppercase tracking-wider font-extrabold transition-all duration-300 ${
-              mode === 'theoretical' ? 'ficsit-btn-active' : 'text-[#8E9299] hover:text-white'
+            type="button"
+            onClick={() => setIsExpanded(prev => !prev)}
+            aria-expanded={isExpanded}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-[10px] font-mono uppercase tracking-wider font-extrabold transition-all cursor-pointer border ${
+              isExpanded
+                ? 'bg-[#121620] hover:bg-[#1a202e] text-[#cbd5e1] hover:text-white border-[#283145]'
+                : 'bg-[#f48721]/14 hover:bg-[#f48721]/24 text-[#f48721] border-[#f48721]/45'
             }`}
           >
-            Theoretical Plan
-          </button>
-          <button
-            onClick={() => setMode('real')}
-            className={`px-4 py-2 rounded-md text-[10px] uppercase tracking-wider font-extrabold transition-all duration-300 ${
-              mode === 'real' ? 'ficsit-btn-active' : 'text-[#8E9299] hover:text-white'
-            }`}
-          >
-            Real Save File (.sav)
+            {isExpanded ? (
+              <>
+                <ChevronUp className="w-3.5 h-3.5" />
+                <span>Hide</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="w-3.5 h-3.5" />
+                <span>Open Diagnostics</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
+      {/* Recessed Diagnostics Body Well (hidden by default until opened) */}
+      {isExpanded && (
+      <div className="sf-plate-well p-4 flex-1 flex flex-col">
       {/* RENDER MODE CHECKS */}
       {mode === 'theoretical' && (!rootNode || !summary) ? (
-        <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-[#2c2f38] rounded-2xl p-12 text-center bg-[#111318]/50">
-          <AlertTriangle className="w-12 h-12 text-[#FF9100] mb-4" />
-          <h2 className="text-lg font-bold text-white mb-2">No Active Production Plan</h2>
-          <p className="text-sm text-[#8E9299] max-w-md">
-            Theoretical analysis requires an active production chain. Navigate to the **Planner Input Controls** above, select a target item and speed, and click **Calculate Plan**.
+        <div className="sf-plate-subwell flex-1 flex flex-col items-center justify-center p-10 text-center">
+          <AlertTriangle className="w-10 h-10 text-[#f48721] mb-3" />
+          <h3 className="text-base font-bold text-[#f1f5f9] mb-1.5">No Active Production Plan</h3>
+          <p className="text-xs text-[#8e9299] max-w-md leading-relaxed">
+            Theoretical analysis requires an active production chain. Configure a target item and rate in Production Control above, then click Calculate Flow.
           </p>
         </div>
       ) : mode === 'real' && !parsedSave ? (
         /* Flow B: Save file diagnostics drag zone */
-        <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-[#343946] rounded-2xl bg-[#111318]/30">
+        <div className="sf-plate-subwell flex-1 flex flex-col items-center justify-center p-6">
           <div className="max-w-md w-full text-center">
-            <FolderOpen className="w-12 h-12 text-[#f48721] mx-auto mb-4" />
-            <h2 className="text-xl font-black text-white mb-2 uppercase tracking-wide">
+            <div className="sf-plate-icon-well w-12 h-12 mx-auto mb-3 flex items-center justify-center">
+              <FolderOpen className="w-6 h-6 text-[#f48721]" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#f1f5f9] mb-1.5 uppercase tracking-wider font-mono">
               REAL SAVE DIAGNOSTICS
-            </h2>
-            <p className="text-sm text-[#8E9299] mb-6">
-              Provide your Satisfactory save file (`.sav`) to simulated fluid lines, locate belt overloads, and audit power grids.
+            </h3>
+            <p className="text-xs text-[#8e9299] mb-5 leading-relaxed">
+              Provide your Satisfactory save file (`.sav`) to simulate fluid lines, locate belt overloads, and audit power grids.
             </p>
 
             <div
-              className={`p-10 rounded-xl border-2 border-dashed transition-all cursor-pointer ${
-                isDragging ? 'border-[#f48721] bg-[#f48721]/10' : 'border-[#2d323e] bg-[#0c0d10]'
+              className={`p-8 rounded-lg border-2 border-dashed transition-all cursor-pointer ${
+                isDragging ? 'border-[#f48721] bg-[#f48721]/10' : 'border-[#283044] bg-[#080a0f] hover:border-[#f48721]/50'
               }`}
               onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
               onDragLeave={() => setIsDragging(false)}
@@ -317,8 +329,8 @@ export function DiagnosticsTab({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             
             {/* Health Score Card */}
-            <div className="issue-card rounded-xl p-4 flex flex-col items-center justify-center relative overflow-hidden">
-              <span className="text-[10px] font-black tracking-widest text-[#8e929a] uppercase absolute top-4 left-4 ficsit-terminal-title">
+            <div className="sf-plate-subwell p-4 flex flex-col items-center justify-center relative overflow-hidden">
+              <span className="text-[10px] font-mono font-extrabold tracking-[0.14em] text-[#7c8596] uppercase absolute top-4 left-4">
                 Unified Health Score
               </span>
               
@@ -368,8 +380,8 @@ export function DiagnosticsTab({
             </div>
 
             {/* Sub-Metrics details */}
-            <div className="issue-card rounded-xl p-4 flex flex-col justify-between">
-              <span className="text-[10px] font-black tracking-widest text-[#8e929a] uppercase ficsit-terminal-title mb-3 block">
+            <div className="sf-plate-subwell p-4 flex flex-col justify-between">
+              <span className="text-[10px] font-mono font-extrabold tracking-[0.14em] text-[#7c8596] uppercase mb-3 block">
                 Sub-System Efficiencies
               </span>
 
@@ -421,9 +433,9 @@ export function DiagnosticsTab({
             </div>
 
             {/* Production Loss Estimate Card */}
-            <div className="issue-card rounded-xl p-4 flex flex-col justify-between">
+            <div className="sf-plate-subwell p-4 flex flex-col justify-between">
               <div>
-                <span className="text-[10px] font-black tracking-widest text-[#8e929a] uppercase ficsit-terminal-title mb-3 block">
+                <span className="text-[10px] font-mono font-extrabold tracking-[0.14em] text-[#7c8596] uppercase mb-3 block">
                   Production Loss Estimate
                 </span>
 
@@ -461,11 +473,11 @@ export function DiagnosticsTab({
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 min-h-0 flex-1">
             
             {/* LEFT SIDE: Warning Cards List */}
-            <div className="xl:col-span-2 flex flex-col bg-[#101216] border border-[#22252c] rounded-xl p-4">
+            <div className="xl:col-span-2 sf-plate-subwell flex flex-col p-4">
               
               {/* Header filters */}
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#252831] pb-3 mb-3 gap-3">
-                <span className="text-xs font-black tracking-widest text-[#f48721] uppercase ficsit-terminal-title">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#1e2432] pb-3 mb-3 gap-3">
+                <span className="text-[11px] font-mono font-extrabold tracking-[0.14em] text-[#f48721] uppercase">
                   Active Warning Cards ({filteredIssues.length})
                 </span>
 
@@ -580,12 +592,12 @@ export function DiagnosticsTab({
             </div>
 
             {/* RIGHT SIDE: Actionable Suggested Fixes */}
-            <div className="flex flex-col bg-[#101216] border border-[#22252c] rounded-xl p-4">
-              <div className="border-b border-[#252831] pb-3 mb-3">
-                <span className="text-xs font-black tracking-widest text-[#f48721] uppercase ficsit-terminal-title">
+            <div className="sf-plate-subwell flex flex-col p-4">
+              <div className="border-b border-[#1e2432] pb-3 mb-3">
+                <span className="text-[11px] font-mono font-extrabold tracking-[0.14em] text-[#f48721] uppercase">
                   Actionable Fix Directive
                 </span>
-                <p className="text-[10px] text-[#8E9299] mt-0.5">Click to toggle directives resolution.</p>
+                <p className="text-[10px] text-[#7c8596] mt-0.5">Click to toggle directives resolution.</p>
               </div>
 
               <div className="flex flex-col gap-2 pr-1">
@@ -637,6 +649,8 @@ export function DiagnosticsTab({
 
         </div>
       ) : null}
+      </div>
+      )}
     </div>
   );
 }

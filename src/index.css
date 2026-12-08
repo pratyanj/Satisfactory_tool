@@ -256,15 +256,172 @@ html, body {
   100% { opacity: 1; text-shadow: 0 0 8px rgba(244, 135, 33, 0.8); }
 }
 
-/* ===== Tab Bar Navigation ===== */
+/* ================================================================
+   SHARED MACHINED GUNMETAL HARDWARE PLATE PRIMITIVES
+   ================================================================ */
+.sf-plate,
+.sf-plate-bar {
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 8px 26px rgba(0, 0, 0, 0.68);
+}
+
+.sf-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 9px;
+}
+
+.sf-plate-bar {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  width: max-content;
+  border-radius: 8px;
+}
+
+.sf-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  background: #0c0f15;
+  border: 1px solid #1e2432;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sf-bar-btn:hover:not(:disabled) {
+  color: #f8fafc;
+  background: #171d2a;
+  border-color: rgba(244, 135, 33, 0.45);
+}
+
+.sf-bar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sf-bar-btn--orange {
+  color: #090b0f;
+  background: linear-gradient(180deg, #ff9d3b 0%, #f48721 55%, #d6680a 100%);
+  border-color: #ffad5c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 8px rgba(244, 135, 33, 0.28);
+}
+
+.sf-bar-btn--orange:hover:not(:disabled) {
+  color: #050608;
+  background: linear-gradient(180deg, #ffb057 0%, #ff912b 60%, #e07210 100%);
+  border-color: #ffc280;
+}
+
+.sf-plate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.sf-plate-head-title {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f1f5f9;
+}
+
+.sf-plate-well {
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.82),
+    0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.sf-plate-subwell {
+  background: #121620;
+  border: 1px solid #222838;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sf-plate-subwell:hover {
+  border-color: rgba(244, 135, 33, 0.42);
+}
+
+.sf-plate-icon-well {
+  background: radial-gradient(circle at 50% 45%, #1d2432 0%, #10141d 82%);
+  border: 1px solid #262e40;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.sf-kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: #121620;
+  border: 1px solid #222838;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.sf-kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--kpi-accent, #f48721);
+  opacity: 0.75;
+}
+
+/* ===== Tab Bar Navigation (Machined Recessed Deck) ===== */
 .tab-bar {
   display: flex;
+  align-items: center;
+  gap: 4px;
   width: 100%;
-  background: linear-gradient(180deg, #18191d 0%, #0e0f12 100%);
-  border-bottom: 2px solid #2a2d33;
+  padding: 4px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
   z-index: 5;
-  padding: 0 8px;
 }
 
 .tab-bar-btn {
@@ -273,41 +430,45 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 16px;
-  font-size: 11px;
-  font-family: monospace;
+  padding: 8px 14px;
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   text-transform: uppercase;
-  letter-spacing: 0.15em;
-  font-weight: 700;
-  color: #8E9299;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  color: #7c8596;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.16s ease;
   position: relative;
 }
 
 .tab-bar-btn:hover {
   color: #f48721;
-  background: #15171a;
+  background: #141925;
+  border-color: #242b3d;
 }
 
 .tab-bar-btn--active {
-  color: #fff;
-  background: #1e2025;
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
-  border-left: 1px solid #2a2d33;
-  border-right: 1px solid #2a2d33;
+  color: #f1f5f9;
+  background: linear-gradient(180deg, #1b212e 0%, #131822 100%);
+  border-color: rgba(244, 135, 33, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 12px rgba(244, 135, 33, 0.12);
 }
 
 .tab-bar-btn--active::after {
   content: '';
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, #f48721, #c45700);
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, #f48721, transparent);
 }
 
 /* ===== Shared Tab Content ===== */
@@ -316,8 +477,7 @@ html, body {
   flex-direction: column;
   height: 100%;
   overflow-y: auto;
-  background-color: #0b0c0e;
-  background-image: radial-gradient(circle at center, #141619 0%, #08090b 100%);
+  background: #0c0f15;
 }
 
 .tab-empty-state {
@@ -338,10 +498,10 @@ html, body {
   display: flex;
   justify-content: flex-end;
   padding: 10px 20px;
-  background: #121316;
-  border-top: 2px solid #2a2d33;
+  background: #090c11;
+  border-top: 1px solid #1e2432;
   color: #f48721;
-  font-family: monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -477,22 +637,17 @@ html, body {
   position: relative;
   flex: 1 1 520px;
   min-width: 300px;
-  border: 1px solid #252830;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #13151a 0%, #0d0e12 100%);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #090b10;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 24px rgba(0, 0, 0, 0.55);
   overflow: hidden;
-}
-
-.tree-target-block::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-top: 10px solid #f48721;
-  border-right: 10px solid transparent;
-  pointer-events: none;
-  z-index: 2;
 }
 
 .tree-target {
@@ -500,9 +655,11 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #22252d;
-  background: linear-gradient(90deg, rgba(244, 135, 33, 0.08), rgba(17, 19, 24, 0.9) 55%);
+  padding: 10px 14px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .tree-target-left {
@@ -879,40 +1036,49 @@ html, body {
 }
 
 .items-header {
-  padding: 14px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #8E9299;
-  border-bottom: 1px solid #333;
+  padding: 12px 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #7c8596;
+  background: #090c11;
+  border-bottom: 1px solid #1e2432;
 }
 
 .items-list {
   flex: 1;
   overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .items-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 20px;
-  border-bottom: 1px solid #1e2025;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border-left: 0px solid transparent;
+  gap: 12px;
+  padding: 9px 14px;
+  background: #121620;
+  border: 1px solid #222838;
+  border-radius: 6px;
+  transition: all 0.16s ease;
 }
 
 .items-row:hover {
-  background: rgba(244, 135, 33, 0.04);
-  border-left: 4px solid #f48721;
-  padding-left: 16px;
+  background: #161b28;
+  border-color: rgba(244, 135, 33, 0.5);
+  transform: translateX(2px);
 }
 
 .items-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 4px;
-  background: #111214 !important;
-  border: 1px solid #2a2d33;
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 45%, #1d2432 0%, #10141d 82%);
+  border: 1px solid #262e40;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -921,19 +1087,19 @@ html, body {
 }
 
 .items-icon img {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
 }
 
 .items-rate {
-  font-size: 14px;
-  color: #c4c7cd;
+  font-size: 13.5px;
+  color: #cbd5e1;
 }
 
 .items-name {
-  color: #e48f28;
-  font-weight: 500;
+  color: #f48721;
+  font-weight: 600;
 }
 
 /* ===== Buildings Tab ===== */
@@ -944,38 +1110,43 @@ html, body {
 .buildings-list {
   flex: 1;
   overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .buildings-row {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 20px;
-  border-bottom: 1px solid #1e2025;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border-left: 0px solid transparent;
+  padding: 10px 14px;
+  background: #121620;
+  border: 1px solid #222838;
+  border-radius: 6px;
+  transition: all 0.16s ease;
 }
 
 .buildings-row:hover {
-  background: rgba(244, 135, 33, 0.04);
-  border-left: 4px solid #f48721;
-  padding-left: 16px;
+  background: #161b28;
+  border-color: rgba(244, 135, 33, 0.5);
+  transform: translateX(2px);
 }
 
 .buildings-left {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 200px;
+  min-width: 210px;
   flex-shrink: 0;
 }
 
 .buildings-icon {
   width: 36px;
   height: 36px;
-  border-radius: 4px;
-  background: #111214 !important;
-  border: 1px solid #2a2d33;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 45%, #1d2432 0%, #10141d 82%);
+  border: 1px solid #262e40;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1309,7 +1480,7 @@ input[type="number"] {
   font-family: 'Inter', sans-serif;
   opacity: 0;
   visibility: hidden;
-  transition: all 0.2s ease;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
   z-index: 100;
   box-shadow: 0 10px 20px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.05);
   pointer-events: none;
@@ -1346,28 +1517,23 @@ input[type="number"] {
   left: 50%;
   transform: translateX(-50%) translateY(10px);
   margin-bottom: 12px;
-  background: #0d0e11;
-  border: 4px solid #1c1d20;
-  border-radius: 10px;
-  box-shadow: inset 0 0 12px rgba(0,0,0,0.8), 0 10px 25px rgba(0,0,0,0.8);
-  padding: 12px 18px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 14px 34px rgba(0, 0, 0, 0.85);
   font-family: 'Inter', sans-serif;
   color: #fff;
   opacity: 0;
   visibility: hidden;
-  transition: all 0.2s ease;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
   z-index: 100;
   pointer-events: none;
-}
-
-.sf-machine-tooltip::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border: 2px solid #36393e;
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 10;
 }
 
 .group:hover > .sf-machine-tooltip, 
@@ -1378,85 +1544,78 @@ input[type="number"] {
 }
 
 /* ================================================================
-   FICSIT-STYLE MODAL & CARDS
+   MACHINED GUNMETAL ITEM SELECTOR MODAL & CARDS
    ================================================================ */
 
-.sf-modal-container {
-  background: #111214;
-  border: 2px solid #2a2d33;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(255,255,255,0.05);
-  position: relative;
-  /* Cut corners */
-  clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px), 0 15px);
-}
-
-.sf-modal-container::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; height: 4px;
-  background: repeating-linear-gradient(45deg, #f48721, #f48721 10px, #111 10px, #111 20px);
-  z-index: 10;
-}
-
-.sf-modal-header {
-  background: #1a1c1f;
-  border-bottom: 2px solid #2a2d33;
-  position: relative;
-}
-
-.sf-modal-header::after {
-  content: '';
-  position: absolute;
-  bottom: -2px; left: 0; width: 30%; height: 2px;
-  background: #f48721;
-}
-
 .sf-item-card {
-  background: #16181b;
-  border: 1px solid #2a2d33;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  transition: all 0.2s ease;
   position: relative;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: linear-gradient(180deg, #323845 0%, #242934 26%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 6px 16px rgba(0, 0, 0, 0.55);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+  text-align: center;
 }
 
 .sf-item-card:hover {
-  background: #1f2226;
-  border-color: #f48721;
-  box-shadow: inset 0 0 15px rgba(244,135,33,0.1);
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.3),
+    0 12px 24px rgba(0, 0, 0, 0.78),
+    0 0 16px rgba(56, 189, 248, 0.22);
 }
 
-.sf-item-card::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; width: 40%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(244, 135, 33, 0.2), transparent);
-  transform: translateX(-150%) skewX(-15deg);
-  pointer-events: none;
-  z-index: 5;
+.sf-item-stage {
+  padding: 3px;
+  background: linear-gradient(180deg, #2d3340 0%, #1c202a 100%);
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.sf-item-card:hover::before {
-  animation: sfScannerSweep 0.5s ease-out;
+.sf-item-bay {
+  height: 92px;
+  border-style: solid;
+  border-width: 6px;
+  border-top-color: #10141c;
+  border-left-color: #232936;
+  border-right-color: #232936;
+  border-bottom-color: #343b4a;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 48%, #202836 0%, #141a24 68%, #0f141d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
+    inset 0 6px 14px rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+  transition: background 0.16s ease;
 }
 
-@keyframes sfScannerSweep {
-  0% { transform: translateX(-150%) skewX(-15deg); }
-  100% { transform: translateX(300%) skewX(-15deg); }
+.sf-item-card:hover .sf-item-bay {
+  background: radial-gradient(circle at 50% 48%, rgba(56, 189, 248, 0.16) 0%, #141a24 72%, #0f141d 100%);
 }
 
-.sf-item-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0; right: 0;
-  width: 0; height: 0;
-  border-bottom: 8px solid transparent;
-  border-left: 8px solid transparent;
-  transition: border-color 0.2s;
-}
-
-.sf-item-card:hover::after {
-  border-bottom-color: #f48721;
+.sf-item-foot {
+  padding: 6px 8px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* ================================================================
@@ -5380,126 +5539,307 @@ input[type="number"] {
 }
 
 /* ================================================================
-   SF PREMIUM MACHINE CARD Redesign
+   MACHINED GUNMETAL GRAPH NODE CARDS
    ================================================================ */
 
-.sf-machine-card-frame {
+/* ================================================================
+   OPTION 2: FICSIT HEAVY E-TERMINAL CHASSIS GRAPH NODES
+   ================================================================ */
+
+.sf-mn-card {
   position: relative;
-  width: 380px;
-  height: 160px;
-  background: #0d0e11;
-  border: 4px solid #1c1d20;
-  border-radius: 12px;
-  box-shadow: inset 0 0 12px rgba(0,0,0,0.8), 0 8px 20px rgba(0,0,0,0.6);
-  display: flex;
-  overflow: hidden;
+  width: 344px;
+  height: 136px;
   box-sizing: border-box;
   font-family: 'Inter', sans-serif;
   color: #fff;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.85));
+  transition: transform 0.18s ease, filter 0.18s ease;
 }
 
-.sf-machine-card-frame:hover {
+.sf-mn-card:hover {
   transform: translateY(-2px);
-  border-color: #2b2e34;
-  box-shadow: inset 0 0 12px rgba(0,0,0,0.8), 0 12px 25px rgba(0,0,0,0.6);
+  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.34)) drop-shadow(0 16px 28px rgba(0, 0, 0, 0.9));
 }
 
-/* Inner metal highlight border */
-.sf-machine-card-frame::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border: 2px solid #36393e;
-  border-radius: 8px;
-  pointer-events: none;
-  z-index: 10;
+.sf-mn-card.is-selected {
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.55)) drop-shadow(0 18px 32px rgba(0, 0, 0, 0.92));
 }
 
-/* Corner Screws/Rivets */
-.sf-card-screw {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  background: #111;
-  border-radius: 50%;
-  box-shadow: inset 1px 1px 1px rgba(255,255,255,0.2), 1px 1px 1px rgba(0,0,0,0.5);
-  z-index: 15;
-}
-.sf-card-screw-tl { top: 6px; left: 6px; }
-.sf-card-screw-tr { top: 6px; right: 6px; }
-.sf-card-screw-bl { bottom: 6px; left: 6px; }
-.sf-card-screw-br { bottom: 6px; right: 6px; }
-
-/* Glowing Orange Edge Lights */
-/* Diagonal industrial stripes on the outer bezel corners */
-.sf-card-stripes-tl {
-  position: absolute;
-  top: 4px;
-  left: 14px;
-  width: 24px;
-  height: 8px;
-  background: repeating-linear-gradient(-45deg, #111, #111 3px, #444 3px, #444 6px);
-  opacity: 0.5;
-  z-index: 12;
+.sf-mn-card.is-warning {
+  filter: drop-shadow(0 0 18px rgba(255, 145, 0, 0.55)) drop-shadow(0 16px 28px rgba(0, 0, 0, 0.9));
 }
 
-.sf-card-stripes-tr {
-  position: absolute;
-  top: 4px;
-  right: 14px;
-  width: 24px;
-  height: 8px;
-  background: repeating-linear-gradient(45deg, #111, #111 3px, #444 3px, #444 6px);
-  opacity: 0.5;
-  z-index: 12;
+.sf-mn-card.is-critical {
+  filter: drop-shadow(0 0 22px rgba(255, 23, 68, 0.68)) drop-shadow(0 16px 28px rgba(0, 0, 0, 0.9));
 }
 
-/* Left Half Image Panel (Dark grid) */
-.sf-card-left-panel {
-  width: 120px;
-  height: 100%;
-  background-color: #0c0d0f;
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 10px 10px;
-  background-position: center;
+.sf-mn-armor {
   position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(160deg, #2d3340 0%, #1c212b 48%, #151922 100%);
+  clip-path: polygon(
+    10px 0, 118px 0, 128px 8px, calc(100% - 14px) 8px, 100% 22px,
+    100% calc(100% - 12px), calc(100% - 12px) 100%,
+    12px 100%, 0 calc(100% - 12px), 0 10px
+  );
+  padding: 9px 11px 8px 11px;
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.72);
+}
+
+.sf-mn-card.is-flipped .sf-mn-armor {
+  flex-direction: row-reverse;
+  clip-path: polygon(
+    14px 8px, calc(100% - 128px) 8px, calc(100% - 118px) 0, calc(100% - 10px) 0, 100% 10px,
+    100% calc(100% - 12px), calc(100% - 12px) 100%,
+    12px 100%, 0 calc(100% - 12px), 0 22px
+  );
+}
+
+.sf-mn-frame-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.sf-mn-frame-outline {
+  stroke: #2c3547;
+  stroke-width: 1.5;
+  transition: stroke 0.18s ease, stroke-opacity 0.18s ease;
+}
+
+.sf-mn-card:hover .sf-mn-frame-outline,
+.sf-mn-card.is-selected .sf-mn-frame-outline {
+  stroke: #38bdf8;
+}
+
+.sf-mn-card.is-warning .sf-mn-frame-outline {
+  stroke: #ff9100;
+}
+
+.sf-mn-card.is-critical .sf-mn-frame-outline {
+  stroke: #ff1744;
+}
+
+/* Side Pipe / Belt Manifold Port Collars (only shown on active sides) */
+.sf-mn-port {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 28px;
+  background: linear-gradient(180deg, #4b5568 0%, #1f2532 50%, #3d4659 100%);
+  border: 1px solid #090b10;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.sf-mn-port-left {
+  left: -6px;
+  border-radius: 3px 0 0 3px;
+  border-right: 2px solid var(--port-accent, #38bdf8);
+}
+
+.sf-mn-port-right {
+  right: -6px;
+  border-radius: 0 3px 3px 0;
+  border-left: 2px solid var(--port-accent, #38bdf8);
+}
+
+/* Louver Vents */
+.sf-mn-vents {
+  display: flex;
+  gap: 3px;
+}
+
+.sf-mn-vents span {
+  width: 7px;
+  height: 3px;
+  background: #0a0d12;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 1px;
+}
+
+/* Left Recessed Machine Chamber */
+.sf-mn-bay {
+  position: relative;
+  flex: 1;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 45%, #161d29 0%, #090c12 85%);
+  border: 1px solid #07090e;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 2px solid #1c1d20;
-  box-sizing: border-box;
+  padding: 2px;
   overflow: hidden;
+}
+
+/* Right Sunken CRT Readout Screen */
+.sf-mn-crt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background: radial-gradient(circle at 30% 20%, #0e202e 0%, #070c12 85%);
+  border: 1px solid #090d14;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.sf-mn-crt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(56, 189, 248, 0.04) 2px 4px);
+  pointer-events: none;
+}
+
+/* Bottom Riveted Stamped Nameplate */
+.sf-mn-plate-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  background: #0c0f15;
+  border: 1px solid #252c3c;
+  border-radius: 4px;
   flex-shrink: 0;
 }
 
-/* Caution stripes tape overlays on machine panel feet corners */
-.sf-card-caution-corner-l {
-  position: absolute;
-  bottom: 0px;
-  left: 0px;
-  width: 20px;
-  height: 4px;
-  background: repeating-linear-gradient(45deg, #f48721, #f48721 3px, #111 3px, #111 6px);
-  border-top: 1px solid #000;
-  z-index: 15;
+/* Source & Target Compact E-Terminal Plates */
+.sf-mn-terminal {
+  position: relative;
+  width: 172px;
+  height: 150px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85));
+  transition: transform 0.18s ease, filter 0.18s ease;
 }
 
-.sf-card-caution-corner-r {
-  position: absolute;
-  bottom: 0px;
-  right: 0px;
-  width: 20px;
-  height: 4px;
-  background: repeating-linear-gradient(-45deg, #f48721, #f48721 3px, #111 3px, #111 6px);
-  border-top: 1px solid #000;
-  z-index: 15;
+.sf-mn-terminal:hover,
+.sf-mn-terminal.is-selected {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 0 18px var(--term-glow, rgba(56, 189, 248, 0.4))) drop-shadow(0 14px 26px rgba(0, 0, 0, 0.9));
 }
 
-/* Octagon Badges (for orange header and green bottom machine category) */
+.sf-mn-terminal-armor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 9px 10px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: linear-gradient(160deg, #2d3340 0%, #1c212b 48%, #151922 100%);
+  clip-path: polygon(
+    9px 0, calc(100% - 14px) 0, 100% 14px,
+    100% calc(100% - 10px), calc(100% - 10px) 100%,
+    10px 100%, 0 calc(100% - 10px), 0 9px
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.72);
+}
+
+.sf-mn-terminal-bay {
+  flex: 1;
+  min-height: 0;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 45%, #161d29 0%, #090c12 85%);
+  border: 1px solid #07090e;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+/* Logistics Mini Armored Junction Node */
+.sf-logi-node {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.8));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.sf-logi-node:hover {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.88));
+}
+
+.sf-logi-armor {
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  background: linear-gradient(160deg, #2d3340 0%, #1c212b 55%, #151922 100%);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -2px 0 rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sf-logi-port-tb {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 7px;
+  background: linear-gradient(90deg, #4b5568 0%, #1f2532 50%, #3d4659 100%);
+  border: 1px solid #090b10;
+  z-index: 25;
+  pointer-events: none;
+}
+.sf-logi-port-top { top: -5px; border-radius: 3px 3px 0 0; border-bottom: 2px solid #38bdf8; }
+.sf-logi-port-bottom { bottom: -5px; border-radius: 0 0 3px 3px; border-top: 2px solid #38bdf8; }
+
+/* Mitered Target Icon Frame inside InputForm */
+.sf-target-bay {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-style: solid;
+  border-width: 4px;
+  border-top-color: #10141c;
+  border-left-color: #232936;
+  border-right-color: #232936;
+  border-bottom-color: #343b4a;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 48%, #202836 0%, #141a24 72%, #0f141d 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+/* Octagon Badges (kept for compatibility where needed) */
 .sf-octagon-badge {
   clip-path: polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%);
 }
@@ -8607,8 +8947,6 @@ input[type="number"] {
   top: 16px;
   right: 16px;
   z-index: 10;
-  display: flex;
-  gap: 8px;
 }
 
 .desktop-text {
@@ -8623,6 +8961,7 @@ input[type="number"] {
     top: 8px !important;
     left: 8px !important;
     right: 8px !important;
+    width: auto !important;
     gap: 4px !important;
   }
   .sf-graph-controls button {
@@ -8657,6 +8996,7 @@ input[type="number"] {
     top: 50px !important; /* Position below the top view toggles */
     left: 8px !important;
     right: 8px !important;
+    width: auto !important;
     flex-wrap: wrap !important;
     justify-content: center !important;
     box-shadow: 0 4px 20px rgba(0,0,0,0.8) !important;
@@ -8666,30 +9006,33 @@ input[type="number"] {
 
 /* ── 9. COMPACT SELECTION MODAL CARDS ON MOBILE ── */
 @media (max-width: 600px) {
-  /* Override the default grid to support more columns (auto-fill based on card width) */
   .sf-modal-grid {
-    grid-template-columns: repeat(auto-fill, minmax(75px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important;
     gap: 8px !important;
   }
 
-  /* Shrink individual item cards */
   .sf-item-card {
-    padding: 8px 4px !important;
-    min-height: 90px !important;
+    padding: 3px !important;
   }
 
-  /* Shrink card image size and bottom margin */
-  .sf-item-card .w-16 {
-    width: 36px !important;
-    height: 36px !important;
-    margin-bottom: 6px !important;
+  .sf-item-bay {
+    height: 58px !important;
+    border-width: 4px !important;
+    padding: 4px !important;
   }
 
-  /* Make item card name labels super compact and readable */
+  .sf-item-img {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .sf-item-foot {
+    padding: 4px 5px !important;
+  }
+
   .sf-item-card span {
     font-size: 9.5px !important;
     line-height: 1.15 !important;
-    letter-spacing: 0.01em !important;
   }
 }
 

@@ -20,10 +20,7 @@ export function CustomSelect({ value, onChange, options }: CustomSelectProps) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="sf-input-container w-full px-3 py-1.5 outline-none transition-all text-xs text-[#e4e3e0] bg-[#111214] border border-[#2a2d33] font-mono cursor-pointer appearance-none pr-8 hover:border-[#f48721] hover:text-white"
-        style={{
-          clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
-        }}
+        className="w-full px-2.5 py-1.5 rounded-[5px] outline-none transition-all text-xs text-[#e2e8f0] bg-[#080a0f] border border-[#222838] font-mono cursor-pointer appearance-none pr-7 hover:border-[#f48721]/60 focus:border-[#f48721] hover:text-white shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]"
       >
         {options.map((option) => (
           <option
