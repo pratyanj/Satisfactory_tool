@@ -1,14 +1,14 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
-import type { ParsedSave } from '../types/save';
-import type { SolverNode, SummaryData } from '../engine/solver';
+import type { ParsedSave } from '../../types/save';
+import type { SolverNode, SummaryData } from '../../engine/solver';
 import { 
   aggregateDiagnosticsFlowA, 
   aggregateDiagnosticsFlowB 
-} from '../engine/diagnostics/diagnosticsAggregator';
-import { DiagnosticIssue, SuggestedFix } from '../engine/diagnostics/types';
-import { parseSaveFile, ParseProgress } from '../engine/saveParser';
-import { AppImage } from './AppImage';
-import { items } from '../engine/data';
+} from '../../engine/diagnostics/diagnosticsAggregator';
+import { DiagnosticIssue, SuggestedFix } from '../../engine/diagnostics/types';
+import { parseSaveFile, ParseProgress } from '../../engine/saveParser';
+import { AppImage } from '../Common/AppImage';
+import { items } from '../../engine/data';
 import { 
   AlertTriangle, 
   CheckCircle, 

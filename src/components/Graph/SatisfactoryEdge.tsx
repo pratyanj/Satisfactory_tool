@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 import { BaseEdge, EdgeProps, getSmoothStepPath, EdgeLabelRenderer } from '@xyflow/react';
 
 export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({

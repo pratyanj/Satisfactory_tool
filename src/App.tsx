@@ -5,21 +5,21 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Analytics } from '@vercel/analytics/react';
-import { InputForm, TargetOutput } from './components/InputForm';
-import { Summary } from './components/Summary';
+import { InputForm, TargetOutput } from './components/Planner/InputForm';
+import { Summary } from './components/Planner/Summary';
 import { FactoryGraph } from './components/Graph/FactoryGraph';
-import { TreeList } from './components/TreeList';
-import { ItemsTab } from './components/ItemsTab';
-import { BuildingsTab } from './components/BuildingsTab';
+import { TreeList } from './components/Planner/TreeList';
+import { ItemsTab } from './components/Planner/ItemsTab';
+import { BuildingsTab } from './components/Planner/BuildingsTab';
 import { WorldMapTab } from './components/Map/WorldMapTab';
-import { Codex } from './components/Codex';
+import { Codex } from './components/Codex/Codex';
 import { PowerPlannerTab } from './components/PowerPlanner/PowerPlannerTab';
 import { SandboxTab } from './components/Sandbox/SandboxTab';
 import { HeaderNav } from './components/Layout/Header/HeaderNav';
 import { BodyFrame } from './components/Layout/BodyFrame/BodyFrame';
 import { ParsedSave } from './types/save';
 import { aggregateDiagnosticsFlowA, aggregateDiagnosticsFlowB } from './engine/diagnostics/diagnosticsAggregator';
-import { DiagnosticsTab } from './components/DiagnosticsTab';
+import { DiagnosticsTab } from './components/Diagnostics/DiagnosticsTab';
 
 
 import { solve, calculateSummary, SummaryData, SolverNode, RecipeSelectionMap } from './engine/solver';

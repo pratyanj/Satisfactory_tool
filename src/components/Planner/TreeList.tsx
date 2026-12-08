@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronsDownUp, ChevronsUpDown, Search, X } from 'lucide-react';
-import { SolverNode, SummaryData } from '../engine/solver';
-import { isFluidItem, items, machines } from '../engine/data';
-import { getMachinePowerMW } from '../engine/worldSettings';
-import { AppImage } from './AppImage';
+import { SolverNode, SummaryData } from '../../engine/solver';
+import { isFluidItem, items, machines } from '../../engine/data';
+import { getMachinePowerMW } from '../../engine/worldSettings';
+import { AppImage } from '../Common/AppImage';
 
 interface TreeListProps {
   rootNode: SolverNode | null;

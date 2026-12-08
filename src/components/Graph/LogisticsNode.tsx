@@ -1,6 +1,6 @@
 import { Handle, Position, useReactFlow, NodeProps, useUpdateNodeInternals } from '@xyflow/react';
 import React, { useEffect } from 'react';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 
 export const LogisticsNode = React.memo(function LogisticsNode({ id, data }: NodeProps) {
   const isSplitter = data.type === 'splitter';

@@ -1,7 +1,7 @@
 import React from 'react';
-import { SummaryData } from '../engine/solver';
-import { items, machines } from '../engine/data';
-import { AppImage } from './AppImage';
+import { SummaryData } from '../../engine/solver';
+import { items, machines } from '../../engine/data';
+import { AppImage } from '../Common/AppImage';
 
 interface BuildingsTabProps {
   summary: SummaryData | null;

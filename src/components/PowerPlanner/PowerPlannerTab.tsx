@@ -12,7 +12,7 @@ import { optimizeFuelStrategies } from '../../engine/power/optimization/fuelOpti
 import { simulatePowerGrid } from '../../engine/power/simulation/powerSimulation';
 import { planNuclearPower } from '../../engine/power/nuclear/nuclearPlanner';
 import { analyzeSavePowerGrid } from '../../engine/power/analyzer/savePowerAnalyzer';
-import { TreeList } from '../TreeList';
+import { TreeList } from '../Planner/TreeList';
 import { FactoryGraph } from '../Graph/FactoryGraph';
 import { items } from '../../engine/data';
 import { mapPowerPlanToGraph } from '../../engine/power/planner/powerGraphMapper';

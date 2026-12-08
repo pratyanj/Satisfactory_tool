@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronRight, Globe, Plus, RotateCcw, Sparkles, X, Zap } from 'lucide-react';
-import { AppImage } from './AppImage';
-import { items, belts, machines, recipes, BeltId, MachineId, RecipeId } from '../engine/data';
+import { AppImage } from '../Common/AppImage';
+import { items, belts, machines, recipes, BeltId, MachineId, RecipeId } from '../../engine/data';
 import {
   DEFAULT_WORLD_SETTINGS,
   MAX_WORLD_MULTIPLIER,
@@ -14,10 +14,10 @@ import {
   hasActiveWorldSettings,
   normalizeMultiplier,
   type NodePurity,
-} from '../engine/worldSettings';
+} from '../../engine/worldSettings';
 import { ItemModal } from './ItemModal';
-import { CustomSelect } from './CustomSelect';
-import { getAlternateRecipeCandidates, analyzeChainUsage, RecipeSelectionMap } from '../engine/solver';
+import { CustomSelect } from '../Common/CustomSelect';
+import { getAlternateRecipeCandidates, analyzeChainUsage, RecipeSelectionMap } from '../../engine/solver';
 
 export type TargetMode = 'rate' | 'machine' | 'belt' | 'pipe' | 'resource';
 

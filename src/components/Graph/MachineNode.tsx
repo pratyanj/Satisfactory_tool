@@ -2,7 +2,7 @@ import { Handle, Position, useReactFlow, NodeProps, useUpdateNodeInternals } fro
 import React, { useEffect } from 'react';
 import { machines } from '../../engine/data';
 import { FlipHorizontal, Star } from 'lucide-react';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 
 export const MachineNode = React.memo(function MachineNode({ id, data, selected }: NodeProps) {
   const machineInfo = machines[data.machineId as string];

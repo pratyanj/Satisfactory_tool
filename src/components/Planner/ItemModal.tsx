@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { items, ItemId, recipes } from '../engine/data';
-import { AppImage } from './AppImage';
+import { items, ItemId, recipes } from '../../engine/data';
+import { AppImage } from '../Common/AppImage';
 
 interface ItemModalProps {
   isOpen: boolean;

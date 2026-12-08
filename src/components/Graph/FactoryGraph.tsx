@@ -11,7 +11,7 @@ import { MousePointer2, Plus, Ungroup, Hand, Download, WandSparkles, SplitSquare
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { machines, isFluidItem } from '../../engine/data';
 import { getMachinePowerMW, type NodePurity } from '../../engine/worldSettings';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 
 const elk = new ELK();
 

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { recipes, items } from '../engine/data';
+import { recipes, items } from '../../engine/data';
 import { CodexBrowserShell, type CategoryOption } from './CodexBrowserShell';
 import { RecipeTable } from './ItemDetail';
 

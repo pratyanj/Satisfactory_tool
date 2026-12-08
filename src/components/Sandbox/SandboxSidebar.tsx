@@ -17,7 +17,7 @@ import {
   getMachinePowerProduction,
   getMachineImageUrl,
 } from '../../engine/sandbox/machineRegistry';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 import { BlueprintShelf } from './BlueprintShelf';
 
 interface SandboxSidebarProps {

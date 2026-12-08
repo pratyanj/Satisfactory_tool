@@ -15,8 +15,8 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { tiers, items, buildings, type Milestone, type Tier } from '../engine/data';
-import { AppImage } from './AppImage';
+import { tiers, items, buildings, type Milestone, type Tier } from '../../engine/data';
+import { AppImage } from '../Common/AppImage';
 
 interface Props {
   onBack: () => void;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, FileText, Lock } from 'lucide-react';
-import { buildings, items, recipes, getBuildingMachineId } from '../engine/data';
-import { AppImage } from './AppImage';
+import { buildings, items, recipes, getBuildingMachineId } from '../../engine/data';
+import { AppImage } from '../Common/AppImage';
 import { RecipeTable } from './ItemDetail';
 
 const GENERATOR_SPECS: Record<string, {

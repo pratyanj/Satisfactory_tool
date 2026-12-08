@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookOpen, Hammer, Zap } from 'lucide-react';
-import { AppImage } from './AppImage';
+import { AppImage } from '../Common/AppImage';
 
 export interface CodexPlateCardProps {
   idKey: string;

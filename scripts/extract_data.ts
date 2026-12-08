@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { items, machines, recipes, belts } from './src/engine/data.ts';
+import { items, machines, recipes, belts } from '../src/engine/data.ts';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 

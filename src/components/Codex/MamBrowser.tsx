@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { mam, items, buildings, MamNode, MamTree } from '../engine/data';
-import { AppImage } from './AppImage';
+import { mam, items, buildings, MamNode, MamTree } from '../../engine/data';
+import { AppImage } from '../Common/AppImage';
 import { HelpCircle, ArrowLeft } from 'lucide-react';
 
 interface Props {

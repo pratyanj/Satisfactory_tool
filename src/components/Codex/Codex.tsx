@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import './codex.css';
-import { items, recipes, buildings, tiers, mam, awesomeShop } from '../engine/data';
+import { items, recipes, buildings, tiers, mam, awesomeShop } from '../../engine/data';
 import { ItemBrowser } from './ItemBrowser';
 import { ItemDetail } from './ItemDetail';
 import { BuildingBrowser } from './BuildingBrowser';

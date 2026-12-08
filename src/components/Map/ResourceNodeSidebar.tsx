@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import type { ParsedSave } from '../../types/save';
 import type { ParseProgress } from '../../engine/saveParser';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 import { LayerControls, LayerState } from './LayerControls';
 import { collectibleImg } from './CollectibleLayer';
 

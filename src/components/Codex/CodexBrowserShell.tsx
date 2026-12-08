@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Search, X } from 'lucide-react';
-import { Pagination } from './Pagination';
+import { Pagination } from '../Common/Pagination';
 
 export interface CategoryOption {
   name: string;

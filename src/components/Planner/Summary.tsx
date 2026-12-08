@@ -1,9 +1,9 @@
 import React from 'react';
 import { Boxes, Cpu, Zap } from 'lucide-react';
-import { SummaryData } from '../engine/solver';
-import { isFluidItem, items, machines } from '../engine/data';
-import { formatMultiplier, hasActiveWorldSettings, type WorldSettings } from '../engine/worldSettings';
-import { AppImage } from './AppImage';
+import { SummaryData } from '../../engine/solver';
+import { isFluidItem, items, machines } from '../../engine/data';
+import { formatMultiplier, hasActiveWorldSettings, type WorldSettings } from '../../engine/worldSettings';
+import { AppImage } from '../Common/AppImage';
 
 interface SummaryProps {
   summary: SummaryData;

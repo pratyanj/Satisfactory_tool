@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { awesomeShop, items, buildings } from '../engine/data';
-import { AppImage } from './AppImage';
+import { awesomeShop, items, buildings } from '../../engine/data';
+import { AppImage } from '../Common/AppImage';
 import { ShoppingCart, CheckSquare, Square, ArrowLeft, Search, Tag } from 'lucide-react';
 
 interface Props {

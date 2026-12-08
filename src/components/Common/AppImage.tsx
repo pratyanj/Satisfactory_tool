@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { buildImageCandidates } from '../utils/imageSource';
+import { buildImageCandidates } from '../../utils/imageSource';
 
 interface AppImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   idKey?: string; // The ID of the item or machine, maps to /images/{idKey}.png
