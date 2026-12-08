@@ -5058,17 +5058,21 @@ input[type="number"] {
   letter-spacing: 0.08em;
 }
 
+.id-root .ib-topbar-inner {
+  max-width: none;
+}
+
 .id-body {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
   padding: 20px 24px 36px;
   align-content: start;
-  max-width: 1328px;
   width: 100%;
-  margin: 0 auto;
+  box-sizing: border-box;
 }
 
 /* Custom scrollbar for details body */
@@ -5098,6 +5102,7 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 }
 
 .id-section {
@@ -5723,6 +5728,8 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  width: 100%;
 }
 
 .sf-recipes-sec-title {
@@ -5742,111 +5749,108 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  width: 100%;
 }
 
 .sf-recipe-card {
   position: relative;
-  background: rgba(18, 20, 24, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-  padding: 22px 26px;
-  box-shadow: 
-    0 16px 40px rgba(0, 0, 0, 0.65), 
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 8px 24px rgba(0, 0, 0, 0.65);
   font-family: 'Inter', sans-serif;
   color: #fff;
   overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  background-image: 
-    radial-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-  background-size: 16px 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .sf-recipe-card:hover {
-  background: rgba(22, 25, 30, 0.75);
-  border-color: rgba(244, 135, 33, 0.35);
-  box-shadow: 
-    0 24px 56px rgba(0, 0, 0, 0.8), 
-    0 0 32px rgba(244, 135, 33, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transform: translateY(-2px);
+  border-color: rgba(244, 135, 33, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 10px 28px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(244, 135, 33, 0.08);
 }
 
-/* Inner highlight */
-.sf-recipe-card::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  border: 1px solid rgba(255, 255, 255, 0.015);
-  border-radius: 11px;
-  pointer-events: none;
-}
-
-/* Left Edge Highlight Stripe */
-.sf-recipe-card-edge-stripe {
-  position: absolute;
-  left: 0;
-  top: 15%;
-  bottom: 15%;
-  width: 3px;
-  background: #f48721;
-  border-radius: 0 2px 2px 0;
-  opacity: 0.85;
-}
-
-/* Corner Screws/Rivets */
-.sf-recipe-card-screw {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: #090a0c;
-  border-radius: 50%;
-  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.15), 1px 1px 1px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-}
-.sf-recipe-card-screw-tl { top: 8px; left: 8px; }
-.sf-recipe-card-screw-tr { top: 8px; right: 8px; }
-.sf-recipe-card-screw-bl { bottom: 8px; left: 8px; }
-.sf-recipe-card-screw-br { bottom: 8px; right: 8px; }
-
-/* Header Bar Layout */
+/* Header Bar Layout (recessed gunmetal strip matching sf-item-hero-header) */
 .sf-recipe-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 10px;
+  padding: 8px 12px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .sf-recipe-card-title-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .sf-recipe-card-alt-badge {
-  font-size: 8px;
-  font-family: monospace;
+  font-size: 8.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 800;
   color: #f48721;
-  background: rgba(244, 135, 33, 0.1);
-  border: 1px solid rgba(244, 135, 33, 0.3);
-  padding: 2px 5px;
-  border-radius: 2px;
-  letter-spacing: 0.05em;
+  background: rgba(244, 135, 33, 0.12);
+  border: 1px solid rgba(244, 135, 33, 0.35);
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
 }
 
 .sf-recipe-card-name {
-  font-size: 12px;
-  font-family: monospace;
+  font-size: 11.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 800;
+  color: #f1f5f9;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-recipe-card-machine-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
   font-weight: 700;
-  color: #e4e3e0;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  color: #94a3b8;
+  background: #121622;
+  border: 1px solid #222838;
+  padding: 2px 7px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.sf-recipe-card-machine-tag:hover {
+  color: #f48721;
+  border-color: rgba(244, 135, 33, 0.45);
+  background: rgba(244, 135, 33, 0.1);
 }
 
 /* Machine Badge */
@@ -5887,7 +5891,7 @@ input[type="number"] {
   white-space: nowrap;
 }
 
-/* Flow Diagram Body Layout — height is set dynamically via inline style in React (based on item count) */
+/* Flow Diagram Body Layout — recessed dark well matching machined gunmetal plates */
 .sf-recipe-card-flow {
   display: flex;
   align-items: stretch;
@@ -5896,9 +5900,13 @@ input[type="number"] {
   position: relative;
   /* Height is computed in React and passed as the --sf-flow-h CSS var (not an
      inline `height`) so the mobile media query below can override it to `auto`. */
-  height: var(--sf-flow-h, 140px);
-  min-height: 140px;
-  padding-top: 28px;
+  height: calc(var(--sf-flow-h, 140px) + 16px);
+  min-height: 156px;
+  padding: 32px 16px 14px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.08);
   box-sizing: border-box;
 }
 
@@ -5939,11 +5947,13 @@ input[type="number"] {
   /* space-evenly distributes chips so their vertical centers match the SVG positions */
   justify-content: space-evenly;
   height: 100%;
+  min-width: 0;
+  width: 100%;
 }
 
 /* SVG Thread Connectors — height 100% of the fixed flow row */
 .sf-recipe-flow-connector {
-  width: 80px;
+  width: clamp(36px, 4.5vw, 80px);
   height: 100%;
   position: relative;
   flex-shrink: 0;
@@ -6084,22 +6094,24 @@ input[type="number"] {
   100% { transform: rotate(360deg); }
 }
 
-/* Interactive Clickable Item Chips (Large, Transparent) */
+/* Interactive Clickable Item Chips (Recessed Gunmetal Slots) */
 .sf-recipe-item-chip {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 8px 14px;
-  background: rgba(9, 10, 12, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  background: #121620;
+  border: 1px solid #222838;
+  border-radius: 6px;
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   height: 52px;
   box-sizing: border-box;
   text-align: left;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   font-family: inherit;
   color: inherit;
 }
@@ -6171,6 +6183,7 @@ input[type="number"] {
   font-weight: 700;
   color: #e4e3e0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sf-recipe-item-chip--highlight .sf-recipe-item-rate {
@@ -6280,26 +6293,33 @@ input[type="number"] {
 .sf-rt-row-card {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #131722 0%, #0c0f16 100%);
-  border: 1px solid #222838;
-  border-left: 3px solid #38bdf8;
-  border-radius: 7px;
+  gap: 4px;
+  padding: 5px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 9px;
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 8px 24px rgba(0, 0, 0, 0.65);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sf-rt-row-card.is-alternate {
-  border-left-color: #f48721;
+  border-color: rgba(244, 135, 33, 0.35);
 }
 
 .sf-rt-row-card:hover {
-  border-color: #323b52;
-  border-left-color: #38bdf8;
+  border-color: rgba(244, 135, 33, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 10px 28px rgba(0, 0, 0, 0.75);
 }
 
 .sf-rt-row-card.is-alternate:hover {
-  border-left-color: #f48721;
+  border-color: rgba(244, 135, 33, 0.65);
 }
 
 /* Row Header: Recipe Name + Full Machine Pill */
@@ -6309,9 +6329,11 @@ input[type="number"] {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 9px 12px;
-  background: #0a0c12;
-  border-bottom: 1px solid #1d2230;
+  padding: 8px 12px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .sf-rt-row-title-wrap {
@@ -6323,10 +6345,12 @@ input[type="number"] {
 }
 
 .sf-rt-recipe-name {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
   color: #f1f5f9;
-  font-family: 'Inter', sans-serif;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
   line-height: 1.25;
 }
 
@@ -6409,10 +6433,14 @@ input[type="number"] {
 /* Conversion Equation Body */
 .sf-rt-row-body {
   display: grid;
-  grid-template-columns: 1fr auto minmax(150px, 0.62fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(150px, 0.62fr);
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .sf-rt-io-col {
