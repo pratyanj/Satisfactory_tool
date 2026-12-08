@@ -1429,40 +1429,915 @@
 }
 
 /* ============================================================
-   M.A.M. Research Tree visual enhancements
+   M.A.M. Research Console + 3D Holo-Deck Roadmap
    ============================================================ */
-.mam-container {
-  font-family: 'Inter', sans-serif;
+.mam-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   height: 100%;
+  background: #0d1117;
+  color: #e4e3e0;
+  font-family: 'Inter', sans-serif;
+  overflow: hidden;
 }
 
-/* Custom subtle hex grid background for the MAM canvas */
-.mam-container .flex-1 {
-  background-color: #0d1117;
-  background-image: 
-    radial-gradient(circle, rgba(244, 135, 33, 0.02) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, 0.005) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.005) 1px, transparent 1px);
+.mam-topbar-inner {
+  max-width: none;
+}
+
+.mam-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mam-console-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+/* ── Left Rail (Machined Tree Selector) ── */
+.mam-rail {
+  width: 268px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0b0e14;
+  border-right: 1px solid #202532;
+  min-height: 0;
+}
+
+.mam-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #090b10;
+  border-bottom: 1px solid #1d2230;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #94a3b8;
+}
+
+.mam-rail-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 900;
+  color: #080a0f;
+  background: #f48721;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.mam-rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mam-tree-btn {
+  width: 100%;
+  text-align: left;
+  padding: 4px;
+  background: linear-gradient(180deg, #292f3b 0%, #1c202a 100%);
+  border: 1px solid #090b10;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.mam-tree-btn:hover {
+  border-color: rgba(244, 135, 33, 0.45);
+  transform: translateX(2px);
+}
+
+.mam-tree-btn.is-active {
+  background: linear-gradient(180deg, #3c3024 0%, #241c14 100%);
+  border-color: #f48721;
+  box-shadow: inset 0 1px 0 rgba(244, 135, 33, 0.3), 0 0 16px rgba(244, 135, 33, 0.18);
+}
+
+.mam-tree-btn-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.mam-tree-icon-well {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 45%, #202836 0%, #10141d 82%);
+  border: 1px solid #262e40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.mam-tree-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mam-tree-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mam-tree-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mam-tree-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  color: #7c8596;
+}
+
+.mam-tree-count {
+  color: #f48721;
+  font-weight: 700;
+}
+
+.mam-tree-btn.is-complete .mam-tree-count {
+  color: #4ade80;
+}
+
+.mam-tree-done-ico {
+  color: #4ade80;
+}
+
+.mam-tree-progress-track {
+  height: 3px;
+  width: 100%;
+  background: #141925;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.mam-tree-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f48721, #fbbf24);
+  transition: width 0.25s ease;
+}
+
+.mam-tree-btn.is-complete .mam-tree-progress-fill {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+/* ── Center Stage (3D Viewport Frame) ── */
+.mam-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  display: flex;
+  background: #080a0f;
+}
+
+.mam-stage-plate {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 10px 28px rgba(0, 0, 0, 0.7);
+  display: flex;
+}
+
+.mam3d-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: #080b11;
+  border: 1px solid #080a0e;
+  border-radius: 6px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.mam3d-canvas-host {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+.mam3d-canvas-host:active {
+  cursor: grabbing;
+}
+
+.mam3d-fallback-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: #f48721;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* HUD Controls inside 3D Viewport */
+.mam3d-hud-top-left {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.mam3d-hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  background: rgba(12, 15, 21, 0.88);
+  border: 1px solid #242b3c;
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.mam3d-hud-tree-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f1f5f9;
+  letter-spacing: 0.12em;
+}
+
+.mam3d-hud-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #f48721;
+  background: rgba(244, 135, 33, 0.12);
+  border: 1px solid rgba(244, 135, 33, 0.3);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.mam3d-hud-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: rgba(12, 15, 21, 0.9);
+  border: 1px solid #242b3c;
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.mam3d-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mam3d-tool-btn:hover {
+  color: #f1f5f9;
+  background: #171c28;
+  border-color: #2a3347;
+}
+
+.mam3d-tool-btn.is-active {
+  color: #080a0f;
+  background: #f48721;
+  border-color: #f48721;
+}
+
+.mam3d-tool-divider {
+  width: 1px;
+  height: 16px;
+  background: #242b3c;
+  margin: 0 2px;
+}
+
+.mam3d-hud-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: none;
+  padding: 4px 12px;
+  background: rgba(12, 15, 21, 0.78);
+  border: 1px solid #1e2433;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* 2D / 3D Segmented Toggle */
+.mam-dim-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #080a0f;
+  border: 1px solid #1e2433;
+  border-radius: 5px;
+}
+
+.mam-dim-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: #7c8596;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mam-dim-btn:hover {
+  color: #f1f5f9;
+}
+
+.mam-dim-btn.is-active {
+  background: #f48721;
+  color: #080a0f;
+}
+
+/* Projected 3D-Synced Compact Image+Title Node Cards */
+.mam3d-cards-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.mam3d-node-card,
+.mam2d-node-card {
+  position: absolute;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 8px 22px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  text-align: left;
+}
+
+.mam3d-node-card {
+  top: 0;
+  left: 0;
+  width: 126px;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.mam3d-node-card:hover,
+.mam2d-node-card:hover {
+  border-color: rgba(244, 135, 33, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 135, 33, 0.4),
+    0 12px 26px rgba(0, 0, 0, 0.85),
+    0 0 18px rgba(244, 135, 33, 0.25);
+}
+
+.mam3d-node-card.is-linked,
+.mam2d-node-card.is-linked {
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+.mam3d-node-card.is-done,
+.mam2d-node-card.is-done {
+  border-color: rgba(34, 197, 94, 0.75);
+}
+
+.mam3d-node-card.is-selected,
+.mam2d-node-card.is-selected {
+  background: linear-gradient(180deg, #4b331d 0%, #2d2015 38%, #1d1712 100%);
+  border-color: #f48721;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 200, 140, 0.38),
+    0 12px 28px rgba(0, 0, 0, 0.9),
+    0 0 22px rgba(244, 135, 33, 0.45);
+}
+
+/* Top recessed header strip (hazard + node name) */
+.mam-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 4px 7px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.mam-card-hazard {
+  width: 10px;
+  height: 10px;
+}
+
+.mam-card-title {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f1f5f9;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mam3d-node-card.is-selected .mam-card-title,
+.mam2d-node-card.is-selected .mam-card-title {
+  color: #ffb366;
+}
+
+/* Bottom 3D Mitered Metal Showcase Frame (matches ib-plate-stage / ib-plate-bay) */
+.mam-card-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 3px;
+  background: linear-gradient(180deg, #2e3441 0%, #1c212b 100%);
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.mam-card-bay {
+  position: relative;
+  flex: 1;
+  min-height: 58px;
+  border-style: solid;
+  border-width: 8px;
+  border-top-color: #10141c;
+  border-left-color: #232936;
+  border-right-color: #232936;
+  border-bottom-color: #343b4a;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 48%, #202836 0%, #141a24 68%, #0f141d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
+    inset 0 6px 14px rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+}
+
+.mam-card-img {
+  width: 48px !important;
+  height: 48px !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+  transition: transform 0.18s ease;
+}
+
+.mam3d-node-card .mam-card-bay {
+  border-width: 6px;
+  min-height: 48px;
+}
+
+.mam3d-node-card .mam-card-img {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.mam3d-node-card:hover .mam-card-img,
+.mam2d-node-card:hover .mam-card-img {
+  transform: scale(1.07);
+}
+
+.mam3d-node-done-pip {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #052e16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #0c0f15;
+}
+
+/* ── 2D Schematic Viewport ── */
+.mam2d-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background-color: #080b11;
+  background-image:
+    radial-gradient(circle, rgba(244, 135, 33, 0.04) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
   background-size: 40px 40px, 20px 20px, 20px 20px;
-  background-position: center;
+  border: 1px solid #080a0e;
+  border-radius: 6px;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
 }
 
-/* Custom scrollbars for sidebars and panels */
-.mam-sidebar::-webkit-scrollbar,
+.mam2d-viewport:active {
+  cursor: grabbing;
+}
+
+.mam2d-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.mam2d-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* ── Right Inspector (Machined Spec Plates) ── */
+.mam-inspector {
+  width: 344px;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: #0b0e14;
+  border-left: 1px solid #202532;
+  padding: 12px;
+}
+
+.mam-inspector-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mam-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  background: linear-gradient(180deg, #323845 0%, #242934 24%, #1d212b 82%, #292f3b 100%);
+  border: 1px solid #090b10;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.mam-tag-done {
+  color: #4ade80 !important;
+  background: rgba(34, 197, 94, 0.14) !important;
+  border-color: rgba(34, 197, 94, 0.4) !important;
+}
+
+.mam-hero-body {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.mam-hero-img-wrap {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  border-style: solid;
+  border-width: 7px;
+  border-top-color: #10141c;
+  border-left-color: #232936;
+  border-right-color: #232936;
+  border-bottom-color: #343b4a;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 48%, #202836 0%, #141a24 68%, #0f141d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
+    inset 0 6px 14px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.mam-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+}
+
+.mam-hero-summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.mam-hero-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+}
+
+.mam-hero-stat-lbl {
+  color: #64748b;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.mam-hero-stat-val {
+  color: #f1f5f9;
+  font-weight: 800;
+}
+
+.mam-research-toggle {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  background: #141925;
+  border: 1px solid #262f42;
+  border-radius: 4px;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mam-research-toggle:hover {
+  border-color: #f48721;
+  color: #f48721;
+}
+
+.mam-research-toggle.is-done {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #4ade80;
+}
+
+.mam-head-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 800;
+  color: #f48721;
+}
+
+.mam-plate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.mam-cost-row {
+  width: 100%;
+}
+
+.mam-nav-arrow {
+  color: #64748b;
+  flex-shrink: 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.bld-cost-card:hover:not(:disabled) .mam-nav-arrow {
+  color: #f48721;
+  transform: translate(1px, -1px);
+}
+
+.mam-free-banner {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: #4ade80;
+  text-align: center;
+  padding: 10px 8px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px dashed rgba(34, 197, 94, 0.35);
+  border-radius: 4px;
+}
+
+.mam-links-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: #0c0f15;
+  border: 1px solid #080a0e;
+  border-radius: 5px;
+}
+
+.mam-links-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mam-links-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #64748b;
+}
+
+.mam-links-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mam-link-chip {
+  padding: 4px 8px;
+  background: #131824;
+  border: 1px solid #263044;
+  border-radius: 4px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mam-link-chip:hover {
+  border-color: #f48721;
+  color: #f48721;
+}
+
+.mam-link-chip.is-child:hover {
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.mam-empty-state {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Custom scrollbars for M.A.M. panels */
+.mam-rail-list::-webkit-scrollbar,
 .mam-inspector::-webkit-scrollbar,
 .shop-container .flex-grow-1::-webkit-scrollbar {
   width: 6px;
 }
-.mam-sidebar::-webkit-scrollbar-thumb,
+.mam-rail-list::-webkit-scrollbar-thumb,
 .mam-inspector::-webkit-scrollbar-thumb,
 .shop-container .flex-grow-1::-webkit-scrollbar-thumb {
   background: #30363d;
   border-radius: 3px;
 }
-.mam-sidebar::-webkit-scrollbar-thumb:hover,
+.mam-rail-list::-webkit-scrollbar-thumb:hover,
 .mam-inspector::-webkit-scrollbar-thumb:hover,
 .shop-container .flex-grow-1::-webkit-scrollbar-thumb:hover {
   background: #f48721aa;
+}
+
+@media (max-width: 1024px) {
+  .mam-console-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .mam-rail {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #202532;
+    max-height: 190px;
+  }
+  .mam-rail-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .mam-tree-btn {
+    min-width: 190px;
+    flex-shrink: 0;
+  }
+  .mam-stage {
+    min-height: 440px;
+  }
+  .mam-inspector {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #202532;
+    overflow-y: visible;
+  }
 }
 
 /* ============================================================
