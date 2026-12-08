@@ -1,7 +1,16 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { awesomeShop, items, buildings } from '../../engine/data';
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Search,
+  Square,
+  Tag,
+  Ticket,
+  X,
+} from 'lucide-react';
+import { awesomeShop, buildings, items } from '../../engine/data';
 import { AppImage } from '../Common/AppImage';
-import { ShoppingCart, CheckSquare, Square, ArrowLeft, Search, Tag } from 'lucide-react';
 
 interface Props {
   onBack: () => void;
@@ -9,222 +18,313 @@ interface Props {
   onNavigateBuilding: (buildingId: string) => void;
 }
 
+type OwnershipFilter = 'all' | 'locked' | 'owned';
+
+const STORAGE_KEY = 'sf_shop_purchased';
+
+function loadPurchasedItems(): Set<string> {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return new Set<string>();
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((s): s is string => typeof s === 'string'))
+      : new Set<string>();
+  } catch {
+    return new Set<string>();
+  }
+}
+
 export function AwesomeShopBrowser({ onBack, onNavigateItem, onNavigateBuilding }: Props) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  
-  // Track purchased items in localStorage
-  const [purchasedItems, setPurchasedItems] = useState<Set<string>>(() => {
-    try {
-      const saved = localStorage.getItem('sf_shop_purchased');
-      return saved ? new Set(JSON.parse(saved)) : new Set<string>();
-    } catch {
-      return new Set<string>();
-    }
-  });
+  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>('all');
+  const [purchasedItems, setPurchasedItems] = useState<Set<string>>(() =>
+    loadPurchasedItems()
+  );
 
-  const savePurchasedItems = (nextSet: Set<string>) => {
-    localStorage.setItem('sf_shop_purchased', JSON.stringify(Array.from(nextSet)));
-    setPurchasedItems(nextSet);
+  const togglePurchased = (id: string) => {
+    setPurchasedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
   };
 
   const categories = useMemo(() => {
-    const cats = new Set(awesomeShop.map(i => i.category));
-    return ['All', ...Array.from(cats).sort()];
+    const counts = new Map<string, number>();
+    for (const item of awesomeShop) {
+      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    }
+    const sorted = Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, count]) => ({ name, count }));
+    return [{ name: 'All', count: awesomeShop.length }, ...sorted];
   }, []);
 
   const filteredItems = useMemo(() => {
-    const q = search.toLowerCase();
-    return awesomeShop.filter(item => {
-      const matchesSearch = !q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
-      const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
-      return matchesSearch && matchesCategory;
+    const q = search.trim().toLowerCase();
+    return awesomeShop.filter((item) => {
+      const matchesSearch =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q);
+      const matchesCategory =
+        selectedCategory === 'All' || item.category === selectedCategory;
+      const isOwned = purchasedItems.has(item.id);
+      const matchesOwnership =
+        ownershipFilter === 'all' ||
+        (ownershipFilter === 'owned' && isOwned) ||
+        (ownershipFilter === 'locked' && !isOwned);
+      return matchesSearch && matchesCategory && matchesOwnership;
     });
-  }, [search, selectedCategory]);
+  }, [search, selectedCategory, ownershipFilter, purchasedItems]);
 
-  const togglePurchased = (id: string) => {
-    const next = new Set(purchasedItems);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    savePurchasedItems(next);
-  };
-
-  // Calculations for tickets summary
   const statistics = useMemo(() => {
-    let totalPurchasedCoupons = 0;
-    let totalLockedCoupons = 0;
+    let purchasedCoupons = 0;
+    let lockedCoupons = 0;
     for (const item of awesomeShop) {
-      if (purchasedItems.has(item.id)) {
-        totalPurchasedCoupons += item.cost;
-      } else {
-        totalLockedCoupons += item.cost;
-      }
+      if (purchasedItems.has(item.id)) purchasedCoupons += item.cost;
+      else lockedCoupons += item.cost;
     }
     return {
       purchasedCount: purchasedItems.size,
-      purchasedCoupons: totalPurchasedCoupons,
+      purchasedCoupons,
       lockedCount: awesomeShop.length - purchasedItems.size,
-      lockedCoupons: totalLockedCoupons,
-      totalCoupons: totalPurchasedCoupons + totalLockedCoupons
+      lockedCoupons,
+      totalCoupons: purchasedCoupons + lockedCoupons,
     };
   }, [purchasedItems]);
 
   return (
-    <div className="shop-container flex flex-col h-full w-full bg-[#0d1117] text-[#e4e3e0] overflow-hidden">
-      
-      {/* ── Header Area ── */}
-      <div className="shop-header bg-[#161b22] border-b border-[#30363d] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-3">
-          <button onClick={onBack} className="cdx-back-btn mr-1">
-            <ArrowLeft className="w-3.5 h-3.5" /> Hub
-          </button>
-          <div>
-            <h2 className="text-lg font-black uppercase tracking-wider text-[#f48721]">AWESOME Shop</h2>
-            <p className="text-[11px] text-gray-400">Pioneer program catalog — unlock cosmetic architecture and custom tools.</p>
-          </div>
-        </div>
-
-        {/* Coupon stats panel */}
-        <div className="flex items-center gap-3 bg-[#0d1117] px-4 py-2 rounded-lg border border-[#30363d] font-mono text-xs">
-          <div className="text-center">
-            <div className="text-[10px] text-gray-400 font-sans uppercase">Purchased</div>
-            <div className="text-[#2ea44f] font-bold mt-0.5">{statistics.purchasedCount} ({statistics.purchasedCoupons} 🎫)</div>
-          </div>
-          <div className="w-px h-8 bg-[#30363d]" />
-          <div className="text-center">
-            <div className="text-[10px] text-gray-400 font-sans uppercase">Locked</div>
-            <div className="text-[#f48721] font-bold mt-0.5">{statistics.lockedCount} ({statistics.lockedCoupons} 🎫)</div>
-          </div>
-          <div className="w-px h-8 bg-[#30363d]" />
-          <div className="text-center">
-            <div className="text-[10px] text-gray-400 font-sans uppercase">Total Tickets</div>
-            <div className="text-white font-bold mt-0.5">{statistics.totalCoupons} 🎫</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Toolbar / Controls ── */}
-      <div className="shop-toolbar bg-[#161b22]/50 border-b border-[#30363d]/80 px-4 py-3 flex flex-col sm:flex-row gap-3 shrink-0">
-        
-        {/* Search */}
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search shop items..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#0d1117] border border-[#30363d] rounded-lg pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:border-[#f48721]"
-          />
-        </div>
-
-        {/* Categories */}
-        <div className="flex flex-wrap gap-1.5 items-center">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition-all ${
-                selectedCategory === cat
-                  ? 'bg-[#f48721] text-black'
-                  : 'bg-[#161b22] border border-[#30363d] text-gray-300 hover:border-[#8b949e]'
-              }`}
-            >
-              {cat}
+    <div className="ib-root shop-root">
+      {/* ── Unified Machined Gunmetal Topbar ── */}
+      <header className="ib-topbar">
+        <div className="ib-topbar-inner">
+          <div className="ib-topbar-left">
+            <button type="button" className="cdx-back-btn ib-back-btn" onClick={onBack}>
+              <ArrowLeft size={13} />
+              <span>Hub</span>
             </button>
-          ))}
+            <span className="ib-plate-hazard" aria-hidden="true" />
+            <span className="ib-topbar-title">FICSIT // AWESOME SHOP</span>
+          </div>
+
+          <div className="shop-topbar-right">
+            <div className="shop-ticket-deck" aria-label="Ticket summary">
+              <div className="shop-ticket-stat">
+                <span className="shop-ticket-lbl">OWNED</span>
+                <span className="shop-ticket-val is-owned">
+                  {statistics.purchasedCount} ({statistics.purchasedCoupons})
+                </span>
+              </div>
+              <span className="shop-ticket-sep" aria-hidden="true" />
+              <div className="shop-ticket-stat">
+                <span className="shop-ticket-lbl">REMAINING</span>
+                <span className="shop-ticket-val is-locked">
+                  {statistics.lockedCount} ({statistics.lockedCoupons})
+                </span>
+              </div>
+              <span className="shop-ticket-sep" aria-hidden="true" />
+              <div className="shop-ticket-stat">
+                <span className="shop-ticket-lbl">TOTAL</span>
+                <span className="shop-ticket-val">
+                  <AppImage
+                    idKey="ficsit_coupon"
+                    alt="Coupon"
+                    className="shop-coupon-mini"
+                  />
+                  <span>{statistics.totalCoupons}</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="ib-topbar-status">
+              <span className="ib-status-dot" />
+              <span>CATALOG // ACTIVE</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* ── Main Catalog Grid ── */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-[#0d1117]">
-        {filteredItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {filteredItems.map((item) => {
-              const isOwned = purchasedItems.has(item.id);
-              
-              // Find matching item or building in database to enable page links
-              const isItem = item.unlockType === 'item' && items[item.unlockId || ''];
-              const isBuilding = item.unlockType === 'building' && buildings[item.unlockId || ''];
-              const hasLink = !!(isItem || isBuilding);
-
-              const handleLink = (e: React.MouseEvent) => {
-                e.stopPropagation(); // prevent triggering owned toggling
-                if (isItem && item.unlockId) onNavigateItem(item.unlockId);
-                if (isBuilding && item.unlockId) onNavigateBuilding(item.unlockId);
-              };
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => togglePurchased(item.id)}
-                  className={`group relative rounded-xl border p-4 flex flex-col justify-between transition-all cursor-pointer ${
-                    isOwned
-                      ? 'border-[#2ea44f]/60 bg-[#161b22]/90 shadow-sm'
-                      : 'border-[#30363d] bg-[#161b22]/40 hover:bg-[#161b22]/80 hover:border-[#8b949e]'
-                  }`}
+      {/* ── Scrollable Body: Control Deck + Machined Shop Cards ── */}
+      <div className="ib-grid-wrap">
+        {/* Hardware Plate Control Deck */}
+        <section className="ib-controls-plate" aria-label="Shop filters and search">
+          <div className="ib-controls-head">
+            <div className="ib-search-wrap">
+              <Search size={14} className="ib-search-icon" />
+              <input
+                type="text"
+                className="ib-search"
+                placeholder="Search schematics, statues, materials, or tools..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="ib-search-clear"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
                 >
-                  
-                  {/* Category badge & checkbox */}
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[9px] font-bold font-mono uppercase tracking-wider text-gray-400 bg-[#0d1117] px-2 py-0.5 rounded border border-[#30363d]/50">
-                      {item.category}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={isOwned ? "Mark as unowned" : "Mark as purchased"}
-                      className={`text-sm transition-colors ${isOwned ? 'text-[#2ea44f]' : 'text-gray-500 hover:text-gray-400'}`}
-                    >
-                      {isOwned ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                    </button>
-                  </div>
+                  <X size={13} />
+                </button>
+              )}
+            </div>
 
-                  {/* Icon & Name */}
-                  <div className="flex flex-col items-center text-center flex-1">
-                    <div className="w-16 h-16 bg-[#0d1117]/80 rounded-lg p-2 border border-[#30363d] flex items-center justify-center mb-3">
-                      <AppImage idKey={item.unlockId || item.id} fallbackUrl={item.imageUrl} alt={item.name} className="w-full h-full object-contain" />
-                    </div>
-                    <h4 className="text-xs font-bold text-white leading-snug group-hover:text-[#f48721] transition-colors">{item.name}</h4>
-                    <p className="text-[10px] text-gray-400 mt-2 leading-relaxed line-clamp-3">{item.description}</p>
-                  </div>
+            <div className="ib-controls-right">
+              <div className="ib-pagesize-selector" role="group" aria-label="Ownership filter">
+                <span className="ib-pagesize-label">FILTER</span>
+                {(['all', 'locked', 'owned'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`ib-pagesize-btn ${
+                      ownershipFilter === mode ? 'ib-pagesize-btn--active' : ''
+                    }`}
+                    onClick={() => setOwnershipFilter(mode)}
+                  >
+                    {mode.toUpperCase()}
+                  </button>
+                ))}
+              </div>
 
-                  {/* Cost ticket & Link */}
-                  <div className="mt-4 pt-3 border-t border-[#30363d]/50 flex items-center justify-between">
-                    
-                    {/* FICSIT Coupon ticket style */}
-                    <div className="flex items-center gap-1.5 bg-[#f48721]/15 px-2.5 py-1 rounded-md border border-[#f48721]/30">
-                      <Tag className="w-3.5 h-3.5 text-[#f48721]" />
-                      <span className="text-[11px] font-mono font-black text-[#f48721]">{item.cost} {item.cost === 1 ? 'TICKET' : 'TICKETS'}</span>
-                    </div>
+              <div className="ib-count-plate">
+                <span className="ib-count-num">{filteredItems.length}</span>
+                <span className="ib-count-label">items</span>
+              </div>
+            </div>
+          </div>
 
-                    {/* Codex deep-link if valid item/building */}
-                    {hasLink && (
-                      <button
-                        onClick={handleLink}
-                        className="text-[10px] font-bold text-gray-400 hover:text-white transition-all underline decoration-[#30363d] hover:decoration-white"
-                      >
-                        Inspect Codex
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Completed overlay badge */}
-                  {isOwned && (
-                    <div className="absolute top-2 right-8 text-[9px] font-bold text-[#2ea44f] bg-[#2ea44f]/15 border border-[#2ea44f]/30 px-1.5 py-0.5 rounded uppercase pointer-events-none">
-                      Unlocked
-                    </div>
-                  )}
-                </div>
+          {/* Recessed Category Chip Bay */}
+          <div className="ib-cats-bay" role="tablist" aria-label="Shop categories">
+            {categories.map((cat) => {
+              const isActive = selectedCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`ib-cat-pill ${isActive ? 'ib-cat-pill--active' : ''}`}
+                  onClick={() => setSelectedCategory(cat.name)}
+                >
+                  <span className="ib-cat-pill-main">
+                    <span className="ib-cat-pill-mark" aria-hidden="true" />
+                    <span className="ib-cat-pill-name">{cat.name}</span>
+                  </span>
+                  <span className="ib-cat-pill-count">{cat.count}</span>
+                </button>
               );
             })}
           </div>
+        </section>
+
+        {/* Catalog Grid / Empty State */}
+        {filteredItems.length === 0 ? (
+          <div className="ib-empty">
+            No shop schematics found{search ? ` for "${search}"` : ''}.
+          </div>
         ) : (
-          <div className="flex flex-col items-center justify-center p-12 text-center text-gray-500 gap-2">
-            <Tag className="w-8 h-8 text-gray-600" />
-            No items matched search or category filters.
+          <div className="shop-grid">
+            {filteredItems.map((item) => {
+              const isOwned = purchasedItems.has(item.id);
+              const isItem = Boolean(item.unlockType === 'item' && item.unlockId && items[item.unlockId]);
+              const isBuilding = Boolean(
+                item.unlockType === 'building' && item.unlockId && buildings[item.unlockId]
+              );
+              const hasLink = isItem || isBuilding;
+
+              const handleNavigate = (e: React.MouseEvent) => {
+                e.stopPropagation();
+                if (isItem && item.unlockId) onNavigateItem(item.unlockId);
+                else if (isBuilding && item.unlockId) onNavigateBuilding(item.unlockId);
+              };
+
+              return (
+                <article
+                  key={item.id}
+                  onClick={() => togglePurchased(item.id)}
+                  className={`ib-plate-card shop-plate-card ${isOwned ? 'is-owned' : ''}`}
+                >
+                  {/* Top Gunmetal Strip: Hazard + Category + Ticket Cost Badge */}
+                  <div className="ib-plate-head">
+                    <div className="ib-plate-head-left">
+                      <span className="ib-plate-hazard" aria-hidden="true" />
+                      <span className="ib-plate-cat">{item.category}</span>
+                    </div>
+                    <span
+                      className={`ib-plate-corner-badge shop-cost-badge ${
+                        isOwned ? 'is-owned' : ''
+                      }`}
+                      title={`${item.cost} FICSIT ${item.cost === 1 ? 'Coupon' : 'Coupons'}`}
+                    >
+                      <Ticket size={11} />
+                      <span>{item.cost}</span>
+                    </span>
+                  </div>
+
+                  {/* 3D Mitered Metal Showcase Frame + Image */}
+                  <div className="ib-plate-stage">
+                    <div className="ib-plate-bay shop-plate-bay">
+                      <AppImage
+                        idKey={item.unlockId || item.id}
+                        fallbackUrl={item.imageUrl}
+                        alt={item.name}
+                        className="ib-plate-img"
+                      />
+                      {isOwned && (
+                        <span className="shop-owned-chip">
+                          <Check size={10} />
+                          <span>OWNED</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Bottom Recessed Spec + Actions Well */}
+                  <div className="shop-plate-foot">
+                    <div className="shop-plate-title">{item.name}</div>
+                    <p className="shop-plate-desc">{item.description}</p>
+
+                    <div className="shop-plate-actions">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          togglePurchased(item.id);
+                        }}
+                        className={`shop-own-btn ${isOwned ? 'is-owned' : ''}`}
+                      >
+                        {isOwned ? <Check size={12} /> : <Square size={12} />}
+                        <span>{isOwned ? 'Unlocked' : `${item.cost} ${item.cost === 1 ? 'Ticket' : 'Tickets'}`}</span>
+                      </button>
+
+                      {hasLink && (
+                        <button
+                          type="button"
+                          onClick={handleNavigate}
+                          className="shop-codex-btn"
+                          title="View Codex specifications"
+                        >
+                          <Tag size={11} />
+                          <span>Spec</span>
+                          <ArrowUpRight size={11} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

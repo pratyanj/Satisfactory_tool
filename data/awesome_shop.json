@@ -97,7 +97,7 @@
     "description": "Supports routing conveyor belts flat against walls, freeing up floor space.",
     "imageUrl": "https://satisfactory.wiki.gg/wiki/Special:FilePath/Conveyor_Wall_Mount.png",
     "unlockType": "building",
-    "unlockId": "conveyor_wall_mount"
+    "unlockId": "conveyor_pole_wall"
   },
   {
     "id": "conveyor_ceiling_mount",
@@ -197,7 +197,7 @@
     "description": "Supports routing hypertubes along walls and passing them through walls.",
     "imageUrl": "https://satisfactory.wiki.gg/wiki/Special:FilePath/Hypertube_Wall_Attachments.png",
     "unlockType": "building",
-    "unlockId": "hyper_pole_wall"
+    "unlockId": "hyper_tube_wall_support"
   },
   {
     "id": "hypertube_floor_hole",
@@ -567,7 +567,7 @@
     "description": "Standard glass window wall blueprints.",
     "imageUrl": "https://satisfactory.wiki.gg/wiki/Special:FilePath/Windowed_Walls.png",
     "unlockType": "building",
-    "unlockId": "wall_concrete_window_01"
+    "unlockId": "wall_concrete_8x4_window_01"
   },
   {
     "id": "ladder",
