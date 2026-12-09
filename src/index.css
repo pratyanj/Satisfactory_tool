@@ -10447,6 +10447,180 @@ input[type="number"] {
   margin: 4px 0;
 }
 
+/* ================================================================
+   POWER CONTROL ARMORED FICSIT CONSOLE
+   ================================================================ */
+.sf-power-armor-wrap {
+  display: flex;
+  flex-direction: column;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.78));
+}
+
+.sf-power-armor-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.5px;
+  background: linear-gradient(155deg, #3c465c 0%, #1d2331 35%, #2a3244 75%, rgba(244, 135, 33, 0.65) 100%);
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    14px 100%,
+    0 calc(100% - 14px),
+    0 14px
+  );
+  border-radius: 6px;
+}
+
+.sf-power-armor-core {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 12% 100%, rgba(244, 135, 33, 0.22) 0%, rgba(244, 135, 33, 0.06) 36%, transparent 66%),
+    linear-gradient(180deg, #161c28 0%, #0e131c 48%, #0a0d14 100%);
+  clip-path: polygon(
+    13px 0,
+    calc(100% - 13px) 0,
+    100% 13px,
+    100% calc(100% - 17px),
+    calc(100% - 17px) 100%,
+    13px 100%,
+    0 calc(100% - 13px),
+    0 13px
+  );
+  overflow: hidden;
+}
+
+.sf-power-armor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  background: linear-gradient(180deg, #1d2433 0%, #121722 100%);
+  border-bottom: 1px solid #252e40;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.sf-power-hazard-chevrons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.sf-power-hazard-chevrons span {
+  display: inline-block;
+  width: 6px;
+  height: 15px;
+  background: linear-gradient(180deg, #ffa447 0%, #f48721 65%, #d6680a 100%);
+  transform: skewX(-24deg);
+  border-radius: 1px;
+  box-shadow: 0 0 8px rgba(244, 135, 33, 0.35);
+}
+
+.sf-power-gw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(12, 16, 24, 0.92);
+  border: 1.5px solid #f48721;
+  color: #f48721;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.8),
+    0 0 14px rgba(244, 135, 33, 0.22);
+}
+
+.sf-power-hero-divider {
+  background: linear-gradient(
+    180deg,
+    rgba(244, 135, 33, 0.08) 0%,
+    rgba(244, 135, 33, 0.85) 35%,
+    rgba(244, 135, 33, 0.75) 75%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px rgba(244, 135, 33, 0.25);
+}
+
+/* Bright studio-lit chamber so dark generator/resource artwork reads clearly */
+.sf-power-hero-chamber {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(244, 135, 33, 0.16) 46%,
+    rgba(18, 24, 36, 0.95) 85%
+  );
+  border: 1.5px solid rgba(244, 135, 33, 0.42);
+  box-shadow:
+    inset 0 1px 4px rgba(255, 255, 255, 0.15),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.7),
+    0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+.sf-power-icon-lit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sf-power-icon-lit img,
+.sf-power-hero-chamber img {
+  filter: brightness(1.14) contrast(1.06) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+}
+
+.sf-power-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #131824 0%, #0e121b 100%);
+  border: 1px solid #252e40;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sf-power-row:hover,
+.sf-power-row:focus-within {
+  border-color: rgba(244, 135, 33, 0.55);
+}
+
+.sf-power-row-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f48721;
+}
+
+.sf-power-foot-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 16px 6px;
+  background: linear-gradient(90deg, rgba(244, 135, 33, 0.16) 0%, rgba(14, 18, 27, 0.92) 40%, rgba(14, 18, 27, 0.96) 100%);
+  border-top: 1px solid #1d2433;
+}
+
+
 
 
 

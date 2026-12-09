@@ -2,6 +2,16 @@
    OPTION 1 (FICSIT ORANGE): ARMORED BRIDGE CONSOLE HEADER
    ================================================================ */
 
+@font-face {
+  font-family: 'Satisfontory';
+  src:
+    url('/fonts/Satisfontory.woff2') format('woff2'),
+    url('/fonts/Satisfontory.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 .sf-header-wrapper {
   width: 100%;
   padding: 8px 10px 2px;
@@ -76,37 +86,10 @@
 .sf-header-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  padding-left: 4px;
   width: 230px;
   flex-shrink: 0;
-}
-
-.sf-hdr-vent-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.sf-hdr-vents {
-  display: flex;
-  gap: 3px;
-}
-
-.sf-hdr-vents span {
-  width: 7px;
-  height: 3px;
-  background: #07090d;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 1px;
-}
-
-.sf-hdr-brand-led {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: #f48721;
-  box-shadow: 0 0 8px #f48721;
+  box-sizing: border-box;
 }
 
 .sf-title-block {
@@ -116,23 +99,27 @@
 .sf-title-row {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 6px;
   line-height: 1;
 }
 
 .sf-title-main {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-weight: 900;
-  font-size: 16px;
-  letter-spacing: -0.02em;
+  font-family: 'Satisfontory', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: 19px;
+  letter-spacing: 0.025em;
+  line-height: 0.95;
   color: #f8fafc;
 }
 
 .sf-title-sub {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-weight: 900;
-  font-size: 16px;
-  letter-spacing: -0.02em;
+  font-family: 'Satisfontory', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: 19px;
+  letter-spacing: 0.025em;
+  line-height: 0.95;
   color: #f48721;
   text-shadow: 0 0 12px rgba(244, 135, 33, 0.35);
 }

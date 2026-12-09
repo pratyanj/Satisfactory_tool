@@ -40,14 +40,6 @@ export function HeaderNav({
 
             {/* Left Brand Dock */}
             <div className="sf-header-brand">
-              <div className="sf-hdr-vent-col" aria-hidden="true">
-                <div className="sf-hdr-vents">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <span className="sf-hdr-brand-led" />
-              </div>
               <div className="sf-title-block">
                 <div className="sf-title-row">
                   <span className="sf-title-main">SATISFACTORY</span>
