@@ -38,13 +38,15 @@ export interface PortDefinition {
 
 export type SandboxMachineId = string; // UUID for placed instances
 
+export type MachineRotation = 0 | 90 | 180 | 270;
+
 export interface SandboxMachine {
   instanceId: SandboxMachineId;
   machineId: MachineId;
   /** Top-left corner on the grid */
   position: GridPosition;
-  /** 0 | 90 | 180 | 270 */
-  rotation: 0 | 90 | 180 | 270;
+  /** Clockwise rotation in degrees */
+  rotation: MachineRotation;
   recipeId: RecipeId | null;
   /** Overclock percentage: 1–250 */
   overclock: number;
@@ -64,7 +66,7 @@ export interface ClipboardEntry {
   machineId: string;
   relCol: number;
   relRow: number;
-  rotation: 0 | 90 | 180 | 270;
+  rotation: MachineRotation;
   recipeId: RecipeId | null;
   overclock: number;
   fuelId?: string;
@@ -126,6 +128,8 @@ export interface SandboxState {
   cellSize: number;
   /** Show grid overlay */
   showGrid: boolean;
+  /** Default belt tier when drawing new belts */
+  activeBeltTier?: string;
 }
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
@@ -134,6 +138,7 @@ export type SandboxAction =
   | { type: 'PLACE_MACHINE'; machine: SandboxMachine }
   | { type: 'MOVE_MACHINE'; instanceId: SandboxMachineId; position: GridPosition }
   | { type: 'ROTATE_MACHINE'; instanceId: SandboxMachineId }
+  | { type: 'BULK_ROTATE'; instanceIds: SandboxMachineId[] }
   | { type: 'DELETE_MACHINE'; instanceId: SandboxMachineId }
   | { type: 'SELECT_MACHINE'; instanceId: SandboxMachineId | null }
   | { type: 'SET_RECIPE'; instanceId: SandboxMachineId; recipeId: RecipeId }
@@ -144,13 +149,17 @@ export type SandboxAction =
   | { type: 'DELETE_BELT'; beltId: SandboxBeltId }
   | { type: 'SELECT_BELT'; beltId: SandboxBeltId | null }
   | { type: 'SET_BELT_TIER'; beltId: SandboxBeltId; tier: string }
+  | { type: 'SET_ACTIVE_BELT_TIER'; tier: string }
   | { type: 'ADD_POWER_LINE'; line: SandboxPowerLine }
   | { type: 'DELETE_POWER_LINE'; lineId: SandboxPowerLineId }
   | { type: 'SELECT_POWER_LINE'; lineId: SandboxPowerLineId | null }
   | { type: 'SET_VIEWPORT'; offset: { x: number; y: number }; zoom: number }
   | { type: 'TOGGLE_GRID' }
   | { type: 'LOAD_STATE'; state: SandboxState }
+  | { type: 'IMPORT_STATE'; machines: SandboxMachine[]; belts: SandboxBelt[]; powerLines: SandboxPowerLine[] }
   | { type: 'CLEAR_ALL' }
+  | { type: 'UNDO' }
+  | { type: 'REDO' }
   // ── Phase 4: Multi-Selection & Arrays ────────────────────────────────────────
   /** Replace entire multi-selection set */
   | { type: 'SELECT_MULTIPLE_MACHINES'; instanceIds: SandboxMachineId[] }

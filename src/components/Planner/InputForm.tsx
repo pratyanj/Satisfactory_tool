@@ -1,5 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronRight, Globe, Plus, RotateCcw, Sparkles, X, Zap } from 'lucide-react';
+import {
+  Box,
+  Calculator,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Crosshair,
+  FlaskConical,
+  Globe,
+  Package,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+  Zap,
+} from 'lucide-react';
 import { AppImage } from '../Common/AppImage';
 import { items, belts, machines, recipes, BeltId, MachineId, RecipeId } from '../../engine/data';
 import {
@@ -47,7 +63,7 @@ interface HardwareBaselineCardProps {
   options: Array<{ value: string; label: string }>;
 }
 
-/** Machined hardware baseline card with a recessed left showcase bay and right control column. */
+/** Machined hardware baseline card with a backlit showcase bay and right control column. */
 function HardwareBaselineCard({
   label,
   spec,
@@ -59,25 +75,104 @@ function HardwareBaselineCard({
   options,
 }: HardwareBaselineCardProps) {
   return (
-    <div className="sf-plate-subwell flex items-center gap-2.5 p-2">
-      <div className="sf-target-bay">
+    <div className="sf-prod-hardware-card flex items-center gap-3 p-2.5">
+      <div className="sf-power-icon-lit w-11 h-11 p-1.5">
         <AppImage
           idKey={iconIdKey}
           fallbackUrl={iconFallbackUrl}
           alt={label}
-          className="w-7 h-7 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+          className="w-full h-full object-contain"
         />
       </div>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-1.5 px-0.5">
-          <span className="text-[9px] font-mono tracking-[0.16em] text-[#7c8596] uppercase font-bold truncate">
+          <span className="text-[10px] font-mono tracking-[0.16em] text-[#cbd5e1] uppercase font-bold truncate">
             {label}
           </span>
-          <span className="text-[9px] font-mono font-bold shrink-0" style={{ color: specColor }}>
+          <span className="text-[10px] font-mono font-black shrink-0" style={{ color: specColor }}>
             {spec}
           </span>
         </div>
         <CustomSelect value={value} onChange={onChange} options={options} />
+      </div>
+    </div>
+  );
+}
+
+interface StepperNumberBoxProps {
+  value: number;
+  min: number;
+  max?: number;
+  step?: number;
+  arrowStep?: number;
+  prefix?: string;
+  suffix?: string;
+  widthClass?: string;
+  onChange: (next: number) => void;
+}
+
+/** Joined metallic stepper field with crisp up/down FICSIT orange arrows. */
+function StepperNumberBox({
+  value,
+  min,
+  max,
+  step = 1,
+  arrowStep = 1,
+  prefix,
+  suffix,
+  widthClass = 'w-12',
+  onChange,
+}: StepperNumberBoxProps) {
+  const clamp = (raw: number) => {
+    const rounded = Math.round(raw * 1000) / 1000;
+    const lowerBounded = Math.max(min, rounded);
+    return max !== undefined ? Math.min(max, lowerBounded) : lowerBounded;
+  };
+
+  return (
+    <div className="sf-prod-stepper">
+      {prefix && (
+        <span className="flex items-center px-2 text-[10px] font-mono font-bold text-[#94a3b8] bg-[#131823] border-r border-[#232b3d] select-none">
+          {prefix}
+        </span>
+      )}
+      <div className="flex items-center gap-1 px-2 py-1">
+        <input
+          type="number"
+          step={step}
+          min={min}
+          max={max}
+          value={value}
+          onChange={(e) => {
+            const parsed = parseFloat(e.target.value);
+            if (Number.isNaN(parsed)) return;
+            onChange(clamp(parsed));
+          }}
+          className={`${widthClass} text-right text-xs font-mono font-black text-white bg-transparent border-none outline-none tabular-nums`}
+        />
+        {suffix && (
+          <span className="text-[9.5px] font-mono font-bold text-[#7c8596] select-none">
+            {suffix}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col border-l border-[#232b3d] bg-[#101520]">
+        <button
+          type="button"
+          onClick={() => onChange(clamp(value + arrowStep))}
+          aria-label="Increase value"
+          className="px-1.5 flex-1 flex items-center justify-center text-[#f48721] hover:bg-[#f48721]/20 hover:text-[#ffb263] transition-colors cursor-pointer"
+        >
+          <ChevronUp size={10} strokeWidth={3} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange(clamp(value - arrowStep))}
+          aria-label="Decrease value"
+          className="px-1.5 flex-1 flex items-center justify-center text-[#f48721] hover:bg-[#f48721]/20 hover:text-[#ffb263] border-t border-[#1e2536] transition-colors cursor-pointer"
+        >
+          <ChevronDown size={10} strokeWidth={3} />
+        </button>
       </div>
     </div>
   );
@@ -445,25 +540,14 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
   const pipeSpec = pipeTier === 'mk2' ? '600 m³/m' : '300 m³/m';
 
   return (
-    <div className="relative w-full h-full">
-      <form onSubmit={handleSubmit} className="sf-plate relative w-full h-full text-white">
+    <div className="sf-prod-armor-wrap relative w-full h-full">
+      <form onSubmit={handleSubmit} className="sf-prod-armor-frame relative w-full h-full text-white">
+        <span className="sf-prod-bracket sf-prod-bracket--lt" aria-hidden="true" />
+        <span className="sf-prod-bracket sf-prod-bracket--lb" aria-hidden="true" />
+        <span className="sf-prod-bracket sf-prod-bracket--rt" aria-hidden="true" />
+        <span className="sf-prod-bracket sf-prod-bracket--rb" aria-hidden="true" />
 
-        {/* ── Header ── */}
-        <div className="sf-plate-head relative z-10">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="ib-plate-hazard" aria-hidden="true" />
-            <span className="sf-plate-head-title truncate">FICSIT // Production Control</span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[9px] font-mono tracking-wider uppercase px-2 py-0.5 rounded font-bold text-[#f48721] bg-[#f48721]/12 border border-[#f48721]/35">
-              {targets.length} {targets.length === 1 ? 'target' : 'targets'}
-            </span>
-            <Zap size={11} className="text-[#f48721] opacity-75" />
-          </div>
-        </div>
-
-        {/* ── Zone 1: Target Outputs & Available Inputs Well ── */}
-        <div className="sf-plate-well relative z-10 px-3.5 pt-3 pb-3 flex flex-col gap-2.5">
+        <div className="sf-prod-armor-core">
           <style dangerouslySetInnerHTML={{ __html: `
             .sf-tscroll::-webkit-scrollbar { width: 3px; }
             .sf-tscroll::-webkit-scrollbar-track { background: transparent; }
@@ -471,392 +555,439 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
             .sf-tscroll::-webkit-scrollbar-thumb:hover { background: #f48721; }
           ` }} />
 
-          <div className="flex items-center justify-between">
-            <span className="text-[8.5px] font-mono tracking-[0.2em] text-[#7c8596] uppercase font-bold">Target Outputs</span>
-            <button
-              type="button"
-              onClick={() => {
-                const newTargets = [...targets, {
-                  itemId: 'iron_plate', rate: 60, mode: 'rate' as const,
-                  machineCount: 1, beltTier: 'mk1' as const, beltCount: 1,
-                  pipeTier: 'mk1' as const, pipeCount: 1,
-                  nodeMinerId: 'miner_mk1' as const, nodeClockSpeed: 100,
-                }];
-                updateFormState(newTargets, minerId, beltId, recipeSelections);
-              }}
-              className="flex items-center gap-1 px-2.5 py-1 rounded text-[9px] font-mono tracking-widest uppercase font-bold text-[#f48721] hover:text-[#ffaa55] transition-colors cursor-pointer bg-[#f48721]/10 border border-[#f48721]/30"
-            >
-              <Plus size={10} /> Add Target
-            </button>
+          {/* ── Armored Header ── */}
+          <div className="sf-prod-head relative z-10">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="sf-power-hazard-chevrons" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="font-mono text-xs sm:text-sm font-black tracking-[0.14em] uppercase truncate">
+                <span className="text-white">FICSIT</span>
+                <span className="text-[#f48721]/80 mx-1.5">//</span>
+                <span className="text-[#cbd5e1]">Production Control</span>
+              </div>
+            </div>
+            <div className="sf-prod-target-pill shrink-0">
+              <Zap size={12} className="fill-[#f48721]" />
+              <span>{targets.length} {targets.length === 1 ? 'target' : 'targets'}</span>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 overflow-y-auto max-h-[210px] sf-tscroll">
-            {targets.map((target, idx) => {
-              const itemData = items[target.itemId];
-              return (
-                <div
-                  key={idx}
-                  className="sf-plate-subwell shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2 px-2.5 py-2"
+          {/* ── Chamber 1: Target Outputs Armored Bay ── */}
+          <div className="sf-prod-bay-frame relative z-10">
+            <div className="sf-prod-bay-core flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Crosshair size={13} className="text-[#f48721]" />
+                  <span className="text-[10px] font-mono tracking-[0.18em] text-[#e2e8f0] uppercase font-bold">
+                    Target Outputs
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newTargets = [...targets, {
+                      itemId: 'iron_plate', rate: 60, mode: 'rate' as const,
+                      machineCount: 1, beltTier: 'mk1' as const, beltCount: 1,
+                      pipeTier: 'mk1' as const, pipeCount: 1,
+                      nodeMinerId: 'miner_mk1' as const, nodeClockSpeed: 100,
+                    }];
+                    updateFormState(newTargets, minerId, beltId, recipeSelections);
+                  }}
+                  className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono tracking-[0.14em] uppercase font-black text-[#f48721] hover:text-[#ffb263] hover:bg-[#f48721]/10 transition-colors cursor-pointer"
                 >
-                  {/* Item picker button with 3D Mitered Metal Frame */}
-                  <button
-                    type="button"
-                    onClick={() => { setEditingTargetIndex(idx); setIsModalOpen(true); }}
-                    className="flex items-center gap-2.5 flex-1 min-w-[165px] group cursor-pointer text-left"
-                    style={{ outline: 'none' }}
-                    title="Change target item"
-                  >
-                    <div className="sf-target-bay">
-                      {itemData?.imageUrl && (
-                        <AppImage idKey={itemData.id} fallbackUrl={itemData.imageUrl} alt={itemData.name} className="w-7 h-7 object-contain" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-xs font-bold text-[#f1f5f9] group-hover:text-[#f48721] transition-colors truncate block">
-                        {itemData?.name || 'Select Item'}
-                      </span>
-                      <span className="text-[8.5px] font-mono tracking-wider uppercase text-[#64748b] block">
-                        Click to swap target
-                      </span>
-                    </div>
-                    <ChevronDown size={12} className="text-[#555b66] group-hover:text-[#f48721] transition-colors shrink-0 ml-auto" />
-                  </button>
+                  <Plus size={11} strokeWidth={3} /> Add Target
+                </button>
+              </div>
 
-                  {/* Interactive Mode + Value Controls */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {/* Mode selector pill */}
+              <div className="flex flex-col gap-1.5 overflow-y-auto max-h-[210px] sf-tscroll">
+                {targets.map((target, idx) => {
+                  const itemData = items[target.itemId];
+                  return (
                     <div
-                      className="relative flex items-center rounded px-2 py-1"
-                      style={{ background: '#14161b', border: '1px solid #262a34' }}
+                      key={idx}
+                      className="sf-prod-target-card shrink-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 px-3 py-2"
                     >
-                      <select
-                        value={target.mode || 'rate'}
-                        onChange={(e) => {
-                          const newTargets = [...targets];
-                          const mode = e.target.value as TargetMode;
-                          newTargets[idx].mode = mode;
-                          if (mode === 'machine' && !newTargets[idx].recipeId) {
-                            newTargets[idx].machineCount = 1;
-                            const ar = recipes.filter(r => r.outputItemId === target.itemId);
-                            newTargets[idx].recipeId = ar[0]?.id || '';
-                          } else if (mode === 'belt' && !newTargets[idx].beltTier) {
-                            newTargets[idx].beltTier = 'mk1'; newTargets[idx].beltCount = 1;
-                          } else if (mode === 'pipe' && !newTargets[idx].pipeTier) {
-                            newTargets[idx].pipeTier = 'mk1'; newTargets[idx].pipeCount = 1;
-                          } else if (mode === 'resource' && !newTargets[idx].nodeMinerId) {
-                            newTargets[idx].nodeMinerId = 'miner_mk1'; newTargets[idx].nodeClockSpeed = 100;
-                          }
-                          updateFormState(newTargets, minerId, beltId, recipeSelections);
-                        }}
-                        className="text-[10px] font-mono text-[#c4c7cd] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none"
-                      >
-                        <option value="rate" className="bg-[#111214]">Items/min</option>
-                        <option value="machine" className="bg-[#111214]">Machines</option>
-                        <option value="belt" className="bg-[#111214]">Belts</option>
-                        <option value="pipe" className="bg-[#111214]">Pipes</option>
-                        <option value="resource" className="bg-[#111214]">Resource Node</option>
-                      </select>
-                      <ChevronDown size={10} className="text-[#6b7280] pointer-events-none absolute right-1.5" />
-                    </div>
-
-                    {/* Rate value */}
-                    {(target.mode === 'rate' || !target.mode) && (
-                      <div
-                        className="flex items-center gap-1 rounded px-2 py-1 focus-within:border-[#f48721]"
-                        style={{ background: '#08090c', border: '1px solid #262a34' }}
-                      >
-                        <input
-                          type="number"
-                          step="any"
-                          min="0.001"
-                          value={target.rate}
-                          onChange={(e) => {
-                            const parsed = parseFloat(e.target.value);
-                            if (isNaN(parsed) || parsed <= 0) return;
-                            const n = [...targets];
-                            n[idx].rate = Math.round(parsed * 1000) / 1000;
-                            updateFormState(n, minerId, beltId, recipeSelections);
-                          }}
-                          className="w-16 text-right text-xs font-mono font-bold text-[#f48721] bg-transparent border-none outline-none"
-                        />
-                        <span className="text-[9px] font-mono text-[#6b7280]">/m</span>
-                      </div>
-                    )}
-
-                    {/* Machine mode */}
-                    {target.mode === 'machine' && (
-                      <>
-                        <select
-                          value={target.recipeId || ''}
-                          onChange={(e) => { const n = [...targets]; n[idx].recipeId = e.target.value; updateFormState(n, minerId, beltId, recipeSelections); }}
-                          className="text-[10px] font-mono text-[#c4c7cd] bg-[#14161b] border border-[#262a34] rounded px-2 py-1 outline-none cursor-pointer max-w-[150px]"
-                        >
-                          {recipes.filter(r => r.outputItemId === target.itemId).map(r => (
-                            <option key={r.id} value={r.id} className="bg-[#111214]">{r.name || formatRecipeLabel(r.id)} ({r.outputRate}/m)</option>
-                          ))}
-                          {recipes.filter(r => r.outputItemId === target.itemId).length === 0 && <option value="" className="bg-[#111214]">No recipes</option>}
-                        </select>
-                        <div className="flex items-center gap-1 rounded px-2 py-1" style={{ background: '#08090c', border: '1px solid #262a34' }}>
-                          <span className="text-[9px] font-mono text-[#6b7280]">×</span>
-                          <input
-                            type="number" step="0.1" min="0.1" value={target.machineCount ?? 1}
-                            onChange={(e) => { const n = [...targets]; n[idx].machineCount = Math.max(0.1, Number(e.target.value)); updateFormState(n, minerId, beltId, recipeSelections); }}
-                            className="w-12 text-right text-xs font-mono font-bold text-[#f48721] bg-transparent border-none outline-none"
-                          />
-                        </div>
-                      </>
-                    )}
-
-                    {/* Belt mode */}
-                    {target.mode === 'belt' && (
-                      <>
-                        <select
-                          value={target.beltTier || 'mk1'}
-                          onChange={(e) => { const n = [...targets]; n[idx].beltTier = e.target.value as BeltId; updateFormState(n, minerId, beltId, recipeSelections); }}
-                          className="text-[10px] font-mono text-[#c4c7cd] bg-[#14161b] border border-[#262a34] rounded px-2 py-1 outline-none cursor-pointer"
-                        >
-                          {availableBelts.map(b => <option key={b.id} value={b.id} className="bg-[#111214]">{b.name}</option>)}
-                        </select>
-                        <div className="flex items-center gap-1 rounded px-2 py-1" style={{ background: '#08090c', border: '1px solid #262a34' }}>
-                          <span className="text-[9px] font-mono text-[#6b7280]">×</span>
-                          <input
-                            type="number" step="0.1" min="0.1" value={target.beltCount ?? 1}
-                            onChange={(e) => { const n = [...targets]; n[idx].beltCount = Math.max(0.1, Number(e.target.value)); updateFormState(n, minerId, beltId, recipeSelections); }}
-                            className="w-12 text-right text-xs font-mono font-bold text-[#f48721] bg-transparent border-none outline-none"
-                          />
-                        </div>
-                      </>
-                    )}
-
-                    {/* Pipe mode */}
-                    {target.mode === 'pipe' && (
-                      <>
-                        <select
-                          value={target.pipeTier || 'mk1'}
-                          onChange={(e) => { const n = [...targets]; n[idx].pipeTier = e.target.value as 'mk1' | 'mk2'; updateFormState(n, minerId, beltId, recipeSelections); }}
-                          className="text-[10px] font-mono text-[#c4c7cd] bg-[#14161b] border border-[#262a34] rounded px-2 py-1 outline-none cursor-pointer"
-                        >
-                          <option value="mk1" className="bg-[#111214]">Mk.1 (300/m)</option>
-                          <option value="mk2" className="bg-[#111214]">Mk.2 (600/m)</option>
-                        </select>
-                        <div className="flex items-center gap-1 rounded px-2 py-1" style={{ background: '#08090c', border: '1px solid #262a34' }}>
-                          <span className="text-[9px] font-mono text-[#6b7280]">×</span>
-                          <input
-                            type="number" step="0.1" min="0.1" value={target.pipeCount ?? 1}
-                            onChange={(e) => { const n = [...targets]; n[idx].pipeCount = Math.max(0.1, Number(e.target.value)); updateFormState(n, minerId, beltId, recipeSelections); }}
-                            className="w-12 text-right text-xs font-mono font-bold text-[#f48721] bg-transparent border-none outline-none"
-                          />
-                        </div>
-                      </>
-                    )}
-
-                    {/* Resource mode */}
-                    {target.mode === 'resource' && (
-                      <>
-                        <select
-                          value={target.nodePurity || defaultNodePurity}
-                          onChange={(e) => { const n = [...targets]; n[idx].nodePurity = e.target.value as NodePurity; updateFormState(n, minerId, beltId, recipeSelections); }}
-                          className="text-[10px] font-mono text-[#c4c7cd] bg-[#14161b] border border-[#262a34] rounded px-1.5 py-1 outline-none cursor-pointer"
-                        >
-                          <option value="impure" className="bg-[#111214]">Impure</option>
-                          <option value="normal" className="bg-[#111214]">Normal</option>
-                          <option value="pure" className="bg-[#111214]">Pure</option>
-                        </select>
-                        <select
-                          value={target.nodeMinerId || 'miner_mk1'}
-                          onChange={(e) => { const n = [...targets]; n[idx].nodeMinerId = e.target.value as MachineId; updateFormState(n, minerId, beltId, recipeSelections); }}
-                          className="text-[10px] font-mono text-[#c4c7cd] bg-[#14161b] border border-[#262a34] rounded px-1.5 py-1 outline-none cursor-pointer"
-                        >
-                          {availableMiners.map(m => <option key={m.id} value={m.id} className="bg-[#111214]">{m.name.replace('Miner ', '')}</option>)}
-                        </select>
-                        <div className="flex items-center gap-0.5 rounded px-2 py-1" style={{ background: '#08090c', border: '1px solid #262a34' }}>
-                          <input
-                            type="number" step="25" min="1" max="250" value={target.nodeClockSpeed ?? 100}
-                            onChange={(e) => { const n = [...targets]; n[idx].nodeClockSpeed = Math.max(1, Number(e.target.value)); updateFormState(n, minerId, beltId, recipeSelections); }}
-                            className="w-10 text-right text-xs font-mono font-bold text-[#f48721] bg-transparent border-none outline-none"
-                          />
-                          <span className="text-[9px] text-[#6b7280] font-mono">%</span>
-                        </div>
-                      </>
-                    )}
-
-                    {/* Remove */}
-                    {targets.length > 1 && (
+                      {/* Backlit Target Item Selector */}
                       <button
                         type="button"
-                        onClick={() => { const n = targets.filter((_, i) => i !== idx); updateFormState(n, minerId, beltId, recipeSelections); }}
-                        className="p-1 text-[#4b5563] hover:text-[#ef4444] transition-colors cursor-pointer"
-                        title="Remove target"
+                        onClick={() => { setEditingTargetIndex(idx); setIsModalOpen(true); }}
+                        className="flex items-center gap-3 flex-1 min-w-[175px] group cursor-pointer text-left"
+                        style={{ outline: 'none' }}
+                        title="Change target item"
                       >
-                        <X size={12} />
+                        <div className="sf-power-icon-lit w-11 h-11 p-1.5">
+                          {itemData?.imageUrl && (
+                            <AppImage idKey={itemData.id} fallbackUrl={itemData.imageUrl} alt={itemData.name} className="w-full h-full object-contain" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-black text-[#f8fafc] group-hover:text-[#f48721] transition-colors truncate">
+                              {itemData?.name || 'Select Item'}
+                            </span>
+                            <ChevronDown size={12} className="text-[#64748b] group-hover:text-[#f48721] transition-colors shrink-0" />
+                          </div>
+                          <span className="text-[9px] font-mono tracking-[0.14em] uppercase text-[#7c8596] block">
+                            Click to swap target
+                          </span>
+                        </div>
                       </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
 
-        {/* ── Zone 1.5: Available Inputs (imports the user already has) ── */}
-        <div className="flex flex-col gap-2 pt-1 border-t border-[#1a202d]">
-          <div className="flex items-center justify-between px-2.5 py-1.5 rounded bg-[#10141d] border border-[#1e2432]">
-            <button
-              type="button"
-              onClick={() => setIsInputsOpen(o => !o)}
-              className="flex items-center gap-1.5 text-[9px] font-mono tracking-[0.18em] uppercase font-bold transition-colors cursor-pointer"
-              style={{ color: availableInputs.length > 0 ? '#2dd4bf' : '#7c8596' }}
-            >
-              {isInputsOpen ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
-              <span>Available Inputs</span>
-              {availableInputs.length > 0 && (
-                <span style={{ background: '#2dd4bf', color: '#000', fontSize: 8, fontWeight: 800, borderRadius: 2, padding: '0 4px' }}>
-                  {availableInputs.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setIsInputsOpen(true); setAvailableInputs(prev => [...prev, { itemId: 'iron_ingot', rate: 60 }]); }}
-              className="flex items-center gap-1 text-[9px] font-mono tracking-widest uppercase font-bold text-[#2dd4bf] hover:text-[#5eead4] transition-colors cursor-pointer"
-            >
-              <Plus size={10} /> Add Input
-            </button>
-          </div>
+                      {/* Mode & Numeric Controls */}
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
+                          <select
+                            value={target.mode || 'rate'}
+                            onChange={(e) => {
+                              const newTargets = [...targets];
+                              const mode = e.target.value as TargetMode;
+                              newTargets[idx].mode = mode;
+                              if (mode === 'machine' && !newTargets[idx].recipeId) {
+                                newTargets[idx].machineCount = 1;
+                                const ar = recipes.filter(r => r.outputItemId === target.itemId);
+                                newTargets[idx].recipeId = ar[0]?.id || '';
+                              } else if (mode === 'belt' && !newTargets[idx].beltTier) {
+                                newTargets[idx].beltTier = 'mk1'; newTargets[idx].beltCount = 1;
+                              } else if (mode === 'pipe' && !newTargets[idx].pipeTier) {
+                                newTargets[idx].pipeTier = 'mk1'; newTargets[idx].pipeCount = 1;
+                              } else if (mode === 'resource' && !newTargets[idx].nodeMinerId) {
+                                newTargets[idx].nodeMinerId = 'miner_mk1'; newTargets[idx].nodeClockSpeed = 100;
+                              }
+                              updateFormState(newTargets, minerId, beltId, recipeSelections);
+                            }}
+                            className="text-[11px] font-mono font-bold text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none"
+                          >
+                            <option value="rate" className="bg-[#111214]">Items/min</option>
+                            <option value="machine" className="bg-[#111214]">Machines</option>
+                            <option value="belt" className="bg-[#111214]">Belts</option>
+                            <option value="pipe" className="bg-[#111214]">Pipes</option>
+                            <option value="resource" className="bg-[#111214]">Resource Node</option>
+                          </select>
+                          <ChevronDown size={11} className="text-[#8E9299] pointer-events-none absolute right-2" />
+                        </div>
 
-          {isInputsOpen && (
-            <div className="flex flex-col gap-1.5 overflow-y-auto max-h-[160px] sf-tscroll">
-              {availableInputs.length === 0 ? (
-                <div className="sf-plate-subwell text-[10px] font-mono text-[#7c8596] leading-relaxed px-2.5 py-2">
-                  Declare items you already produce or import. The planner consumes them as free sources and only builds the shortfall.
-                </div>
-              ) : availableInputs.map((inp, idx) => {
-                const itemData = items[inp.itemId];
-                return (
-                  <div key={idx} className="sf-plate-subwell shrink-0 flex items-center gap-2 px-2.5 py-1.5">
-                    <button
-                      type="button"
-                      onClick={() => { setEditingSupplyIndex(idx); setIsModalOpen(true); }}
-                      className="flex items-center gap-2 flex-1 min-w-0 group cursor-pointer"
-                      style={{ outline: 'none' }}
-                    >
-                      <div className="sf-plate-icon-well w-7 h-7 shrink-0 flex items-center justify-center overflow-hidden">
-                        {itemData?.imageUrl && (
-                          <AppImage idKey={itemData.id} fallbackUrl={itemData.imageUrl} alt={itemData.name} className="w-5 h-5 object-contain" />
+                        {/* Rate mode */}
+                        {(target.mode === 'rate' || !target.mode) && (
+                          <StepperNumberBox
+                            value={target.rate}
+                            min={0.001}
+                            step={1}
+                            arrowStep={10}
+                            suffix="/m"
+                            widthClass="w-14"
+                            onChange={(next) => {
+                              const n = [...targets];
+                              n[idx].rate = next;
+                              updateFormState(n, minerId, beltId, recipeSelections);
+                            }}
+                          />
+                        )}
+
+                        {/* Machine mode */}
+                        {target.mode === 'machine' && (
+                          <>
+                            <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
+                              <select
+                                value={target.recipeId || ''}
+                                onChange={(e) => { const n = [...targets]; n[idx].recipeId = e.target.value; updateFormState(n, minerId, beltId, recipeSelections); }}
+                                className="text-[11px] font-mono text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none max-w-[155px]"
+                              >
+                                {recipes.filter(r => r.outputItemId === target.itemId).map(r => (
+                                  <option key={r.id} value={r.id} className="bg-[#111214]">{r.name || formatRecipeLabel(r.id)} ({r.outputRate}/m)</option>
+                                ))}
+                                {recipes.filter(r => r.outputItemId === target.itemId).length === 0 && <option value="" className="bg-[#111214]">No recipes</option>}
+                              </select>
+                              <ChevronDown size={11} className="text-[#8E9299] pointer-events-none absolute right-2" />
+                            </div>
+                            <StepperNumberBox
+                              value={target.machineCount ?? 1}
+                              min={0.1}
+                              step={0.1}
+                              arrowStep={1}
+                              prefix="×"
+                              widthClass="w-10"
+                              onChange={(next) => {
+                                const n = [...targets];
+                                n[idx].machineCount = next;
+                                updateFormState(n, minerId, beltId, recipeSelections);
+                              }}
+                            />
+                          </>
+                        )}
+
+                        {/* Belt mode */}
+                        {target.mode === 'belt' && (
+                          <>
+                            <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
+                              <select
+                                value={target.beltTier || 'mk1'}
+                                onChange={(e) => { const n = [...targets]; n[idx].beltTier = e.target.value as BeltId; updateFormState(n, minerId, beltId, recipeSelections); }}
+                                className="text-[11px] font-mono text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none"
+                              >
+                                {availableBelts.map(b => <option key={b.id} value={b.id} className="bg-[#111214]">{b.name}</option>)}
+                              </select>
+                              <ChevronDown size={11} className="text-[#8E9299] pointer-events-none absolute right-2" />
+                            </div>
+                            <StepperNumberBox
+                              value={target.beltCount ?? 1}
+                              min={0.1}
+                              step={0.1}
+                              arrowStep={1}
+                              prefix="×"
+                              widthClass="w-10"
+                              onChange={(next) => {
+                                const n = [...targets];
+                                n[idx].beltCount = next;
+                                updateFormState(n, minerId, beltId, recipeSelections);
+                              }}
+                            />
+                          </>
+                        )}
+
+                        {/* Pipe mode */}
+                        {target.mode === 'pipe' && (
+                          <>
+                            <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
+                              <select
+                                value={target.pipeTier || 'mk1'}
+                                onChange={(e) => { const n = [...targets]; n[idx].pipeTier = e.target.value as 'mk1' | 'mk2'; updateFormState(n, minerId, beltId, recipeSelections); }}
+                                className="text-[11px] font-mono text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none"
+                              >
+                                <option value="mk1" className="bg-[#111214]">Mk.1 (300/m)</option>
+                                <option value="mk2" className="bg-[#111214]">Mk.2 (600/m)</option>
+                              </select>
+                              <ChevronDown size={11} className="text-[#8E9299] pointer-events-none absolute right-2" />
+                            </div>
+                            <StepperNumberBox
+                              value={target.pipeCount ?? 1}
+                              min={0.1}
+                              step={0.1}
+                              arrowStep={1}
+                              prefix="×"
+                              widthClass="w-10"
+                              onChange={(next) => {
+                                const n = [...targets];
+                                n[idx].pipeCount = next;
+                                updateFormState(n, minerId, beltId, recipeSelections);
+                              }}
+                            />
+                          </>
+                        )}
+
+                        {/* Resource mode */}
+                        {target.mode === 'resource' && (
+                          <>
+                            <select
+                              value={target.nodePurity || defaultNodePurity}
+                              onChange={(e) => { const n = [...targets]; n[idx].nodePurity = e.target.value as NodePurity; updateFormState(n, minerId, beltId, recipeSelections); }}
+                              className="text-[10.5px] font-mono text-[#e2e8f0] bg-[#0e131d] border border-[#2b3448] rounded-[5px] px-2 py-1.5 outline-none cursor-pointer"
+                            >
+                              <option value="impure" className="bg-[#111214]">Impure</option>
+                              <option value="normal" className="bg-[#111214]">Normal</option>
+                              <option value="pure" className="bg-[#111214]">Pure</option>
+                            </select>
+                            <select
+                              value={target.nodeMinerId || 'miner_mk1'}
+                              onChange={(e) => { const n = [...targets]; n[idx].nodeMinerId = e.target.value as MachineId; updateFormState(n, minerId, beltId, recipeSelections); }}
+                              className="text-[10.5px] font-mono text-[#e2e8f0] bg-[#0e131d] border border-[#2b3448] rounded-[5px] px-2 py-1.5 outline-none cursor-pointer"
+                            >
+                              {availableMiners.map(m => <option key={m.id} value={m.id} className="bg-[#111214]">{m.name.replace('Miner ', '')}</option>)}
+                            </select>
+                            <StepperNumberBox
+                              value={target.nodeClockSpeed ?? 100}
+                              min={1}
+                              max={250}
+                              step={1}
+                              arrowStep={25}
+                              suffix="%"
+                              widthClass="w-10"
+                              onChange={(next) => {
+                                const n = [...targets];
+                                n[idx].nodeClockSpeed = next;
+                                updateFormState(n, minerId, beltId, recipeSelections);
+                              }}
+                            />
+                          </>
+                        )}
+
+                        {/* Remove */}
+                        {targets.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => { const n = targets.filter((_, i) => i !== idx); updateFormState(n, minerId, beltId, recipeSelections); }}
+                            className="p-1 text-[#64748b] hover:text-[#ef4444] transition-colors cursor-pointer"
+                            title="Remove target"
+                          >
+                            <X size={13} />
+                          </button>
                         )}
                       </div>
-                      <span className="text-xs font-semibold text-[#e2e8f0] group-hover:text-white transition-colors truncate">{itemData?.name || 'Select Item'}</span>
-                      <ChevronDown size={10} className="text-[#555b66] group-hover:text-[#2dd4bf] transition-colors shrink-0 ml-auto" />
-                    </button>
-
-                    <div className="flex items-center gap-1 rounded px-2 py-1 focus-within:border-[#2dd4bf]" style={{ background: '#080a0f', border: '1px solid #262e40' }}>
-                      <input
-                        type="number" step="any" min="0.001" value={inp.rate}
-                        onChange={(e) => {
-                          const parsed = parseFloat(e.target.value);
-                          const n = [...availableInputs];
-                          n[idx].rate = isNaN(parsed) || parsed < 0 ? 0 : Math.round(parsed * 1000) / 1000;
-                          setAvailableInputs(n);
-                        }}
-                        className="w-16 text-right text-xs font-mono font-bold text-[#2dd4bf] bg-transparent border-none outline-none"
-                      />
-                      <span className="text-[9px] text-[#6b7280] font-mono">/m</span>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setAvailableInputs(availableInputs.filter((_, i) => i !== idx))}
-                      className="p-1 text-[#4b5563] hover:text-[#ef4444] transition-colors cursor-pointer"
-                      title="Remove input"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </div>
-        </div>
-
-        {/* ── Zone 2: Hardware Baseline Cards & Action Deck ── */}
-        <div className="sf-plate-well relative z-10 px-3.5 py-3 mt-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
-            <HardwareBaselineCard
-              label="Miner"
-              spec={`${minerBaseRate}/m`}
-              specColor="#f48721"
-              iconIdKey={minerId}
-              iconFallbackUrl={machines[minerId]?.imageUrl}
-              value={minerId}
-              onChange={(val) => updateFormState(targets, val as MachineId, beltId, recipeSelections)}
-              options={availableMiners.map(m => ({ value: m.id, label: m.name }))}
-            />
-
-            {chainUsage.usesExtractor && (
-              <HardwareBaselineCard
-                label="Extractor"
-                spec={extractorSpec}
-                specColor="#38bdf8"
-                iconIdKey="water_extractor"
-                iconFallbackUrl={machines['water_extractor']?.imageUrl}
-                value={extractorTier}
-                onChange={(val) => setExtractorTier(val)}
-                options={[
-                  { value: 'mk1', label: 'Mk.1 · 100%' },
-                  { value: 'mk2', label: 'Mk.2 · 200%' },
-                  { value: 'mk3', label: 'Mk.3 · 250%' },
-                ]}
-              />
-            )}
-
-            <HardwareBaselineCard
-              label="Belt"
-              spec={beltSpec}
-              specColor="#4ade80"
-              iconIdKey={`conveyor_belt_${beltId}`}
-              value={beltId}
-              onChange={(val) => updateFormState(targets, minerId, val as BeltId, recipeSelections)}
-              options={availableBelts.map(b => ({ value: b.id, label: b.name }))}
-            />
-
-            {chainUsage.usesFluid && (
-              <HardwareBaselineCard
-                label="Pipe"
-                spec={pipeSpec}
-                specColor="#38bdf8"
-                iconIdKey={pipeTier === 'mk2' ? 'pipeline_mk2' : 'pipeline'}
-                value={pipeTier}
-                onChange={(val) => setPipeTier(val as 'mk1' | 'mk2')}
-                options={[
-                  { value: 'mk1', label: 'Mk.1 · 300/m' },
-                  { value: 'mk2', label: 'Mk.2 · 600/m' },
-                ]}
-              />
-            )}
           </div>
 
-          {/* Unified Control Dock & Primary CTA */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* ── Chamber 2: Available Inputs & Extraction Hardware Bay ── */}
+          <div className="sf-prod-bay-frame relative z-10">
+            <div className="sf-prod-bay-core flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsInputsOpen(o => !o)}
+                  className="flex items-center gap-2 text-[10px] font-mono tracking-[0.18em] uppercase font-bold transition-colors cursor-pointer"
+                  style={{ color: availableInputs.length > 0 ? '#2dd4bf' : '#e2e8f0' }}
+                >
+                  <Package size={13} className={availableInputs.length > 0 ? 'text-[#2dd4bf]' : 'text-[#cbd5e1]'} />
+                  <span>Available Inputs</span>
+                  {availableInputs.length > 0 && (
+                    <span className="px-1.5 py-[1px] rounded bg-[#2dd4bf] text-black text-[9px] font-black">
+                      {availableInputs.length}
+                    </span>
+                  )}
+                  {isInputsOpen ? <ChevronDown size={11} className="text-[#7c8596]" /> : <ChevronRight size={11} className="text-[#7c8596]" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsInputsOpen(true); setAvailableInputs(prev => [...prev, { itemId: 'iron_ingot', rate: 60 }]); }}
+                  className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono tracking-[0.14em] uppercase font-black text-[#f48721] hover:text-[#ffb263] hover:bg-[#f48721]/10 transition-colors cursor-pointer"
+                >
+                  <Plus size={11} strokeWidth={3} /> Add Input
+                </button>
+              </div>
+
+              {isInputsOpen && (
+                <div className="flex flex-col gap-1.5 overflow-y-auto max-h-[160px] sf-tscroll">
+                  {availableInputs.length === 0 ? (
+                    <div className="sf-prod-hardware-card text-[10px] font-mono text-[#7c8596] leading-relaxed px-3 py-2">
+                      Declare items you already produce or import. The planner consumes them as free sources and only builds the shortfall.
+                    </div>
+                  ) : availableInputs.map((inp, idx) => {
+                    const itemData = items[inp.itemId];
+                    return (
+                      <div key={idx} className="sf-prod-hardware-card shrink-0 flex items-center gap-2 px-2.5 py-1.5">
+                        <button
+                          type="button"
+                          onClick={() => { setEditingSupplyIndex(idx); setIsModalOpen(true); }}
+                          className="flex items-center gap-2 flex-1 min-w-0 group cursor-pointer"
+                          style={{ outline: 'none' }}
+                        >
+                          <div className="sf-power-icon-lit w-7 h-7 p-0.5 shrink-0">
+                            {itemData?.imageUrl && (
+                              <AppImage idKey={itemData.id} fallbackUrl={itemData.imageUrl} alt={itemData.name} className="w-full h-full object-contain" />
+                            )}
+                          </div>
+                          <span className="text-xs font-semibold text-[#e2e8f0] group-hover:text-white transition-colors truncate">{itemData?.name || 'Select Item'}</span>
+                          <ChevronDown size={10} className="text-[#555b66] group-hover:text-[#2dd4bf] transition-colors shrink-0 ml-auto" />
+                        </button>
+
+                        <div className="flex items-center gap-1 rounded px-2 py-1 focus-within:border-[#2dd4bf]" style={{ background: '#080a0f', border: '1px solid #262e40' }}>
+                          <input
+                            type="number" step="any" min="0.001" value={inp.rate}
+                            onChange={(e) => {
+                              const parsed = parseFloat(e.target.value);
+                              const n = [...availableInputs];
+                              n[idx].rate = isNaN(parsed) || parsed < 0 ? 0 : Math.round(parsed * 1000) / 1000;
+                              setAvailableInputs(n);
+                            }}
+                            className="w-16 text-right text-xs font-mono font-bold text-[#2dd4bf] bg-transparent border-none outline-none"
+                          />
+                          <span className="text-[9px] text-[#6b7280] font-mono">/m</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setAvailableInputs(availableInputs.filter((_, i) => i !== idx))}
+                          className="p-1 text-[#4b5563] hover:text-[#ef4444] transition-colors cursor-pointer"
+                          title="Remove input"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Miner & Belt Cards Inside Chamber 2 */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <HardwareBaselineCard
+                  label="Miner"
+                  spec={`${minerBaseRate}/m`}
+                  specColor="#f48721"
+                  iconIdKey={minerId}
+                  iconFallbackUrl={machines[minerId]?.imageUrl}
+                  value={minerId}
+                  onChange={(val) => updateFormState(targets, val as MachineId, beltId, recipeSelections)}
+                  options={availableMiners.map(m => ({ value: m.id, label: m.name }))}
+                />
+
+                {chainUsage.usesExtractor && (
+                  <HardwareBaselineCard
+                    label="Extractor"
+                    spec={extractorSpec}
+                    specColor="#f48721"
+                    iconIdKey="water_extractor"
+                    iconFallbackUrl={machines['water_extractor']?.imageUrl}
+                    value={extractorTier}
+                    onChange={(val) => setExtractorTier(val)}
+                    options={[
+                      { value: 'mk1', label: 'Mk.1 · 100%' },
+                      { value: 'mk2', label: 'Mk.2 · 200%' },
+                      { value: 'mk3', label: 'Mk.3 · 250%' },
+                    ]}
+                  />
+                )}
+
+                <HardwareBaselineCard
+                  label="Belt"
+                  spec={beltSpec}
+                  specColor="#f48721"
+                  iconIdKey={`conveyor_belt_${beltId}`}
+                  value={beltId}
+                  onChange={(val) => updateFormState(targets, minerId, val as BeltId, recipeSelections)}
+                  options={availableBelts.map(b => ({ value: b.id, label: b.name }))}
+                />
+
+                {chainUsage.usesFluid && (
+                  <HardwareBaselineCard
+                    label="Pipe"
+                    spec={pipeSpec}
+                    specColor="#38bdf8"
+                    iconIdKey={pipeTier === 'mk2' ? 'pipeline_mk2' : 'pipeline'}
+                    value={pipeTier}
+                    onChange={(val) => setPipeTier(val as 'mk1' | 'mk2')}
+                    options={[
+                      { value: 'mk1', label: 'Mk.1 · 300/m' },
+                      { value: 'mk2', label: 'Mk.2 · 600/m' },
+                    ]}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* ── Bottom Armored Control Dock & Primary CTA ── */}
+          <div className="relative z-10 flex flex-wrap items-center gap-2 pt-0.5 mt-auto">
             {/* Alt Recipes */}
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => toggleDrawer('alt')}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider font-bold transition-all rounded cursor-pointer"
-                style={{
-                  background: activeDrawer === 'alt' || altCount > 0 ? 'rgba(244,135,33,0.12)' : '#121620',
-                  border: `1px solid ${activeDrawer === 'alt' || altCount > 0 ? 'rgba(244,135,33,0.45)' : '#222838'}`,
-                  color: activeDrawer === 'alt' || altCount > 0 ? '#f48721' : '#8E9299',
-                }}
+                className={`sf-prod-dock-btn ${activeDrawer === 'alt' || altCount > 0 ? 'is-active' : ''}`}
               >
-                <Sparkles size={10} />
+                <FlaskConical size={12} />
                 <span>Alt Recipes</span>
                 {altCount > 0 && (
-                  <span style={{ background: '#f48721', color: '#000', fontSize: 8, fontWeight: 800, borderRadius: 2, padding: '0 4px' }}>
+                  <span className="bg-[#f48721] text-black text-[8.5px] font-black rounded px-1">
                     {altCount}
                   </span>
                 )}
-                {activeDrawer === 'alt' ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
+                {activeDrawer === 'alt' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
               </button>
               {altCount > 0 && (
                 <button
@@ -870,7 +1001,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
               )}
             </div>
 
-            {/* World Settings (Satisfactory 1.2 Game Modes) */}
+            {/* World Settings */}
             {(() => {
               const worldActive = hasActiveWorldSettings({
                 recipeCostMultiplier: costMultiplier,
@@ -886,30 +1017,16 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                   type="button"
                   onClick={() => toggleDrawer('world')}
                   title="Satisfactory 1.2 World Settings / Game Mode Multipliers (Recipe Cost, Power Consumption, Node Purity)"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider font-bold transition-all rounded shrink-0 cursor-pointer"
-                  style={{
-                    background: activeDrawer === 'world' || worldActive ? 'rgba(244,135,33,0.12)' : '#121620',
-                    border: `1px solid ${activeDrawer === 'world' || worldActive ? 'rgba(244,135,33,0.45)' : '#222838'}`,
-                    color: activeDrawer === 'world' || worldActive ? '#f48721' : '#8E9299',
-                  }}
+                  className={`sf-prod-dock-btn shrink-0 ${activeDrawer === 'world' || worldActive ? 'is-active' : ''}`}
                 >
-                  <Globe size={10} />
+                  <Globe size={12} />
                   <span>World Settings</span>
                   {activeSummaryParts.length > 0 && (
-                    <span
-                      style={{
-                        background: '#f48721',
-                        color: '#000',
-                        fontSize: 8,
-                        fontWeight: 800,
-                        borderRadius: 2,
-                        padding: '0 4px',
-                      }}
-                    >
+                    <span className="bg-[#f48721] text-black text-[8.5px] font-black rounded px-1">
                       {activeSummaryParts.join(' · ')}
                     </span>
                   )}
-                  {activeDrawer === 'world' ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
+                  {activeDrawer === 'world' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                 </button>
               );
             })()}
@@ -921,53 +1038,45 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                 <button
                   type="button"
                   onClick={() => toggleDrawer('tuning')}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider font-bold transition-all rounded shrink-0 cursor-pointer"
-                  style={{
-                    background: activeDrawer === 'tuning' || isTuned ? 'rgba(244,135,33,0.12)' : '#121620',
-                    border: `1px solid ${activeDrawer === 'tuning' || isTuned ? 'rgba(244,135,33,0.45)' : '#222838'}`,
-                    color: activeDrawer === 'tuning' || isTuned ? '#f48721' : '#8E9299',
-                  }}
+                  className={`sf-prod-dock-btn shrink-0 ${activeDrawer === 'tuning' || isTuned ? 'is-active' : ''}`}
                 >
-                  <Zap size={10} />
+                  <SlidersHorizontal size={12} />
                   <span>{isTuned ? 'Tuned' : 'Tuning'}</span>
-                  {activeDrawer === 'tuning' ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
+                  {activeDrawer === 'tuning' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                 </button>
               );
             })()}
 
-            {/* Whole Machines toggle — round machines up to whole units and sink the surplus */}
+            {/* Whole Machines toggle */}
             <button
               type="button"
               onClick={() => setWholeMachineMode(v => !v)}
               title="Round every machine up to a whole unit (no fractional clocks); route the surplus to an Awesome Sink"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider font-bold transition-all rounded shrink-0 cursor-pointer"
-              style={{
-                background: wholeMachineMode ? 'rgba(34,197,94,0.12)' : '#121620',
-                border: `1px solid ${wholeMachineMode ? 'rgba(34,197,94,0.45)' : '#222838'}`,
-                color: wholeMachineMode ? '#4ade80' : '#8E9299',
-              }}
+              className="sf-prod-dock-btn shrink-0"
+              style={
+                wholeMachineMode
+                  ? {
+                      borderColor: 'rgba(74, 222, 128, 0.55)',
+                      color: '#4ade80',
+                      background: 'linear-gradient(180deg, rgba(34, 197, 94, 0.16) 0%, rgba(16, 20, 30, 0.96) 100%)',
+                    }
+                  : undefined
+              }
             >
-              <span
-                style={{
-                  width: 8, height: 8, borderRadius: 2, flexShrink: 0,
-                  background: wholeMachineMode ? '#4ade80' : 'transparent',
-                  border: `1px solid ${wholeMachineMode ? '#4ade80' : '#475569'}`,
-                }}
-              />
+              <Box size={12} />
               <span>Whole Machines</span>
             </button>
 
-            {/* Calculate */}
+            {/* Primary Armored CTA */}
             <button
               type="submit"
-              className="sf-primary-btn font-bold tracking-[0.15em] uppercase relative overflow-hidden shrink-0 w-full sm:w-auto sm:ml-auto cursor-pointer"
-              style={{ padding: '7px 20px', fontSize: 11 }}
+              className="sf-prod-calc-btn shrink-0 w-full sm:w-auto sm:ml-auto"
             >
               <span className="sf-btn-scanner absolute inset-0 pointer-events-none z-10" />
+              <Calculator size={13} className="relative z-20" />
               <span className="relative z-20">Calculate Flow</span>
             </button>
           </div>
-        </div>
 
         {/* ── Drawer: Alternate Recipes ── */}
         {activeDrawer === 'alt' && (
@@ -1203,6 +1312,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
 
           </div>
         )}
+        </div>
       </form>
 
       <ItemModal

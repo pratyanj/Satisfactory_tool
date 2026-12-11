@@ -13,16 +13,18 @@ import {
 } from '../../engine/sandbox/serializer';
 import type { BlueprintEntry, ClipboardEntry } from '../../engine/sandbox/types';
 import { getMachineEntry } from '../../engine/sandbox/machineRegistry';
+import { getRotatedFootprint } from '../../engine/sandbox/snapping';
 
 interface BlueprintShelfProps {
   selectedMachineIds: string[];
 }
 
 export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
-  const { state, dispatch } = useSandbox();
+  const { state, dispatch, notify } = useSandbox();
   const [blueprints, setBlueprints] = useState<BlueprintEntry[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Load blueprints on mount
   useEffect(() => {
@@ -57,7 +59,7 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
     }
 
     if (!layoutToSave || layoutToSave.length === 0) {
-      alert('Select multiple machines on the canvas first to save a blueprint.');
+      notify('Select machines on the canvas first to save a blueprint.', 'warning');
       return;
     }
 
@@ -73,13 +75,19 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
     setName('');
     setIsSaving(false);
     setBlueprints(loadBlueprints());
+    notify(`Saved blueprint "${newBp.name}".`, 'success');
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this blueprint?')) {
+    if (confirmDeleteId === id) {
       deleteBlueprint(id);
       setBlueprints(loadBlueprints());
+      setConfirmDeleteId(null);
+      notify('Blueprint deleted.', 'info');
+    } else {
+      setConfirmDeleteId(id);
+      window.setTimeout(() => setConfirmDeleteId((cur) => (cur === id ? null : cur)), 3000);
     }
   };
 
@@ -115,7 +123,7 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
       >
         {layout.map((entry, idx) => {
           const entryData = getMachineEntry(entry.machineId);
-          const footprint = entryData?.footprint ?? { width: 1, height: 1 };
+          const footprint = getRotatedFootprint(entryData?.footprint ?? { width: 1, height: 1 }, entry.rotation);
           const fill = entryData?.accentColor ?? '#f48721';
           return (
             <rect
@@ -126,8 +134,8 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
               height={footprint.height * previewScale - 1}
               rx={1}
               fill={fill}
-              opacity={0.65}
-              stroke="rgba(255,255,255,0.1)"
+              opacity={0.75}
+              stroke="rgba(255,255,255,0.14)"
               strokeWidth={0.5}
             />
           );
@@ -140,28 +148,16 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
   const canSave = hasSelection || !!state.clipboard;
 
   return (
-    <div className="sandbox-blueprint-shelf">
-      <div className="sandbox-sidebar-section-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', marginBottom: '8px' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', letterSpacing: '0.05em' }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ color: '#eab308' }}>
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>
-          BLUEPRINTS
+    <div className="p-3 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-mono font-black tracking-[0.16em] uppercase text-[#94a3b8]">
+          Saved Layouts ({blueprints.length})
         </span>
         {canSave && !isSaving && (
           <button
-            className="sandbox-blueprint-btn-add"
+            type="button"
+            className="px-2.5 py-1 rounded bg-[#f48721]/15 border border-[#f48721]/50 text-[#f48721] hover:bg-[#f48721]/25 text-[9.5px] font-mono font-black uppercase cursor-pointer"
             onClick={() => setIsSaving(true)}
-            style={{
-              background: 'rgba(234,179,8,0.1)',
-              border: '1px solid rgba(234,179,8,0.3)',
-              color: '#eab308',
-              borderRadius: '4px',
-              padding: '2px 6px',
-              fontSize: '9px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-            }}
           >
             + Save {hasSelection ? 'Selection' : 'Clipboard'}
           </button>
@@ -169,62 +165,28 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
       </div>
 
       {isSaving && (
-        <div
-          className="sandbox-blueprint-save-form"
-          style={{
-            background: 'rgba(10,11,14,0.4)',
-            border: '1px solid rgba(255,255,255,0.06)',
-            borderRadius: '6px',
-            padding: '8px',
-            marginBottom: '10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-          }}
-        >
+        <div className="sf-plate-well p-2.5 flex flex-col gap-2">
           <input
             type="text"
             placeholder="Blueprint Name..."
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
-            style={{
-              background: '#0a0b0e',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: 'white',
-              borderRadius: '4px',
-              padding: '4px 6px',
-              fontSize: '10px',
-            }}
+            className="w-full px-2.5 py-1.5 rounded bg-[#080a0f] border border-[#2a3448] focus:border-[#f48721] text-xs font-mono text-white outline-none"
           />
-          <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+          <div className="flex items-center justify-end gap-1.5">
             <button
+              type="button"
               onClick={() => setIsSaving(false)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#6b7280',
-                fontSize: '10px',
-                cursor: 'pointer',
-                padding: '2px 6px',
-              }}
+              className="px-2.5 py-1 rounded text-[10px] font-mono text-[#94a3b8] hover:text-white cursor-pointer"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={!name.trim()}
-              style={{
-                background: '#eab308',
-                border: 'none',
-                color: '#000000',
-                fontWeight: 'bold',
-                borderRadius: '4px',
-                fontSize: '10px',
-                cursor: 'pointer',
-                padding: '2px 8px',
-                opacity: name.trim() ? 1 : 0.5,
-              }}
+              className="px-3 py-1 rounded bg-[#f48721] text-[#080a0f] font-mono text-[10px] font-black uppercase cursor-pointer disabled:opacity-45"
             >
               Save
             </button>
@@ -233,55 +195,17 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
       )}
 
       {blueprints.length === 0 ? (
-        <div
-          style={{
-            fontSize: '9.5px',
-            color: '#6b7280',
-            textAlign: 'center',
-            padding: '16px 8px',
-            border: '1px dashed rgba(255,255,255,0.05)',
-            borderRadius: '6px',
-            background: 'rgba(0,0,0,0.1)',
-          }}
-        >
-          No blueprints saved yet. Multi-select machines on canvas and click "+" to save!
+        <div className="sf-plate-well p-4 text-center text-[10.5px] font-mono text-[#7c8596] leading-relaxed">
+          No blueprints saved yet. Drag-select machines on canvas and click <span className="text-[#f48721]">+ Save Selection</span>.
         </div>
       ) : (
-        <div
-          className="sandbox-blueprint-list"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            maxHeight: '260px',
-            overflowY: 'auto',
-          }}
-        >
+        <div className="flex flex-col gap-2">
           {blueprints.map((bp) => (
             <div
               key={bp.id}
-              className="sandbox-blueprint-item"
+              className="sf-plate-subwell p-2 flex items-center justify-between gap-2 cursor-pointer"
               onClick={() => handleStamp(bp.layout)}
-              style={{
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.05)',
-                borderRadius: '6px',
-                padding: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                cursor: 'pointer',
-                transition: 'background 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-                e.currentTarget.style.borderColor = 'rgba(234,179,8,0.2)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.02)';
-                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)';
-              }}
-              title={`Saved on ${new Date(bp.createdAt).toLocaleDateString()}`}
+              title={`Saved on ${new Date(bp.createdAt).toLocaleDateString()} — Click to stamp`}
             >
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1, minWidth: 0 }}>
                 {renderPreview(bp.layout)}
@@ -328,21 +252,28 @@ export function BlueprintShelf({ selectedMachineIds }: BlueprintShelfProps) {
                 <button
                   onClick={(e) => handleDelete(bp.id, e)}
                   style={{
-                    background: 'transparent',
-                    border: 'none',
+                    background: confirmDeleteId === bp.id ? 'rgba(239,68,68,0.2)' : 'transparent',
+                    border: confirmDeleteId === bp.id ? '1px solid rgba(239,68,68,0.45)' : 'none',
                     color: '#ef4444',
-                    padding: '4px',
+                    padding: confirmDeleteId === bp.id ? '2px 5px' : '4px',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     display: 'flex',
-                    opacity: 0.6,
+                    alignItems: 'center',
+                    fontSize: '9px',
+                    fontWeight: 700,
+                    opacity: confirmDeleteId === bp.id ? 1 : 0.65,
                   }}
-                  title="Delete blueprint"
+                  title={confirmDeleteId === bp.id ? 'Click again to confirm delete' : 'Delete blueprint'}
                 >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
+                  {confirmDeleteId === bp.id ? (
+                    'Confirm?'
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  )}
                 </button>
               </div>
             </div>

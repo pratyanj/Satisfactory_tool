@@ -7,19 +7,30 @@
  */
 
 import React, { useMemo } from 'react';
-import type { SandboxPowerLine, SandboxState, FactoryStats } from '../../engine/sandbox/types';
-import { getMachineName, getMachinePowerProduction, getMachinePowerUsage } from '../../engine/sandbox/machineRegistry';
+import type { SandboxPowerLine, SandboxState, SandboxAction, FactoryStats } from '../../engine/sandbox/types';
+import {
+  getMachineName,
+  getMachinePowerProduction,
+  getMachinePowerUsage,
+  getMachineImageUrl,
+} from '../../engine/sandbox/machineRegistry';
+import { AppImage } from '../Common/AppImage';
+import { SandboxInspectorHeader, SandboxInspectorSection } from './SandboxPrimitives';
 
 interface PowerInspectorProps {
   line: SandboxPowerLine;
   state: SandboxState;
   stats: FactoryStats;
-  dispatch: React.Dispatch<any>;
+  dispatch: React.Dispatch<SandboxAction>;
 }
 
 export function PowerInspector({ line, state, stats, dispatch }: PowerInspectorProps) {
-  const fromName = getMachineName(line.fromMachineId);
-  const toName   = getMachineName(line.toMachineId);
+  const fromMach = state.machines.find((m) => m.instanceId === line.fromMachineId);
+  const toMach   = state.machines.find((m) => m.instanceId === line.toMachineId);
+  const fromName = fromMach ? getMachineName(fromMach.machineId) : '(deleted)';
+  const toName   = toMach ? getMachineName(toMach.machineId) : '(deleted)';
+  const fromImg  = fromMach ? getMachineImageUrl(fromMach.machineId) : undefined;
+  const toImg    = toMach ? getMachineImageUrl(toMach.machineId) : undefined;
 
   // Traverse to find the local power grid connected to this line
   const gridInfo = useMemo(() => {
@@ -117,11 +128,11 @@ export function PowerInspector({ line, state, stats, dispatch }: PowerInspectorP
     ratio > 0.85 ? '#f59e0b' :
     '#10b981';
 
-  const healthText =
-    isTripped ? '⚠️ Fuse Tripped' :
-    capacity === 0 ? '🔌 Disconnected Grid' :
-    ratio > 0.85 ? '⚡ High Load' :
-    '✅ Healthy Grid';
+  const healthBadge =
+    isTripped ? 'TRIPPED' :
+    capacity === 0 ? 'OFFLINE' :
+    ratio > 0.85 ? 'HIGH LOAD' :
+    'HEALTHY';
 
   // ─── Power Grid Graph Math ─────────────────────────────────────────────────
   // Scale dynamically to fit values inside graph box
@@ -130,8 +141,8 @@ export function PowerInspector({ line, state, stats, dispatch }: PowerInspectorP
   const graphWidth = 240;
 
   const getGraphY = (val: number) => {
-    const ratio = val / graphMaxVal;
-    return graphHeight - ratio * (graphHeight - 15); // Leave 15px top margin
+    const r = val / graphMaxVal;
+    return graphHeight - r * (graphHeight - 15); // Leave 15px top margin
   };
 
   const capY = getGraphY(capacity);
@@ -146,88 +157,155 @@ export function PowerInspector({ line, state, stats, dispatch }: PowerInspectorP
 
   return (
     <div className="sandbox-inspector">
-      <div className="inspector-header" style={{ borderColor: healthColor + '55' }}>
-        <span className="inspector-cat">POWER WIRE</span>
-        <h2 className="inspector-title">Grid connection</h2>
-        <div className="inspector-health-badge" style={{ background: healthColor + '22', color: healthColor }}>
-          {healthText}
-        </div>
-      </div>
+      <SandboxInspectorHeader
+        title="Power Grid Line"
+        subtitle={`${generatorsCount} gen · ${consumersCount} consumers`}
+        accent={healthColor}
+        imageIdKey="power_line"
+        fallbackIcon={<span style={{ color: healthColor, fontSize: 18 }}>⚡</span>}
+        badge={(
+          <span
+            className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
+            style={{
+              color: healthColor,
+              background: `${healthColor}1a`,
+              border: `1px solid ${healthColor}44`,
+            }}
+          >
+            {healthBadge}
+          </span>
+        )}
+        actions={(
+          <div className="inspector-actions">
+            <button
+              type="button"
+              className="inspector-icon-btn inspector-delete-btn"
+              onClick={handleDelete}
+              title="Delete wire (Del)"
+              aria-label="Delete wire"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M10 11v6M14 11v6" />
+                <path d="M9 6V4h6v2" />
+              </svg>
+            </button>
+          </div>
+        )}
+      />
 
-      <div className="inspector-body">
-        {/* Connection detail cards */}
-        <div className="power-connection-panel">
-          <div className="conn-endpoint">
-            <span className="endpoint-label">FROM</span>
-            <span className="endpoint-name">{fromName}</span>
+      <div className="sandbox-inspector-body">
+        {/* Wire endpoints */}
+        <SandboxInspectorSection label="WIRE ENDPOINTS" accentBorder="#f59e0b">
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="sf-plate-subwell w-full flex items-center gap-2.5 p-2 rounded">
+              <div className="sf-power-icon-lit w-7 h-7 rounded border border-[#f59e0b]/40 flex items-center justify-center shrink-0">
+                {fromMach ? (
+                  <AppImage
+                    idKey={fromMach.machineId}
+                    fallbackUrl={fromImg}
+                    alt={fromName}
+                    className="w-5 h-5 object-contain"
+                  />
+                ) : (
+                  <span className="text-[10px] text-slate-500 font-mono">?</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">ENDPOINT A</div>
+                <div className="text-[12px] font-semibold text-[#e4e3e0] truncate">{fromName}</div>
+              </div>
+            </div>
+
+            <div className="conn-arrow" style={{ fontSize: 13 }}>↕</div>
+
+            <div className="sf-plate-subwell w-full flex items-center gap-2.5 p-2 rounded">
+              <div className="sf-power-icon-lit w-7 h-7 rounded border border-[#f59e0b]/40 flex items-center justify-center shrink-0">
+                {toMach ? (
+                  <AppImage
+                    idKey={toMach.machineId}
+                    fallbackUrl={toImg}
+                    alt={toName}
+                    className="w-5 h-5 object-contain"
+                  />
+                ) : (
+                  <span className="text-[10px] text-slate-500 font-mono">?</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">ENDPOINT B</div>
+                <div className="text-[12px] font-semibold text-[#e4e3e0] truncate">{toName}</div>
+              </div>
+            </div>
           </div>
-          <div className="conn-arrow">↕</div>
-          <div className="conn-endpoint">
-            <span className="endpoint-label">TO</span>
-            <span className="endpoint-name">{toName}</span>
-          </div>
-        </div>
+        </SandboxInspectorSection>
 
         {/* Grid Stats */}
-        <div className="inspector-section">
-          <h3>GRID PERFORMANCE</h3>
-          <div className="stats-grid">
-            <div className="stat-card">
-              <span className="stat-label">Capacity</span>
-              <span className="stat-val text-power">{capacity.toFixed(0)} <span className="stat-unit">MW</span></span>
+        <SandboxInspectorSection label="GRID PERFORMANCE">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="sf-kpi-card p-2.5 rounded">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">CAPACITY</div>
+              <div className="text-[17px] font-mono font-bold text-[#f59e0b] mt-0.5">
+                {capacity.toFixed(0)} <span className="text-[10px] text-slate-400 font-semibold">MW</span>
+              </div>
             </div>
-            <div className="stat-card">
-              <span className="stat-label">Actual Load</span>
-              <span className="stat-val" style={{ color: isTripped ? '#ef4444' : '#3b82f6' }}>
-                {load.toFixed(0)} <span className="stat-unit">MW</span>
-              </span>
+            <div className="sf-kpi-card p-2.5 rounded">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">ACTUAL LOAD</div>
+              <div
+                className="text-[17px] font-mono font-bold mt-0.5"
+                style={{ color: isTripped ? '#ef4444' : '#3b82f6' }}
+              >
+                {load.toFixed(0)} <span className="text-[10px] text-slate-400 font-semibold">MW</span>
+              </div>
             </div>
           </div>
-        </div>
+        </SandboxInspectorSection>
 
-        {/* SATISFACTORY POWER GRID GRAPH (SVG) */}
+        {/* Power Graph Diagnostic */}
         {capacity > 0 && (
-          <div className="inspector-section">
-            <label className="inspector-label">POWER GRAPH DIAGNOSTIC</label>
+          <SandboxInspectorSection
+            label="POWER GRAPH DIAGNOSTIC"
+            accentBorder={healthColor}
+            rightMeta={(
+              <span className="text-[10px] font-mono font-bold" style={{ color: healthColor }}>
+                {Math.round(ratio * 100)}%
+              </span>
+            )}
+          >
             <div className="sandbox-power-graph-wrapper">
               <svg width="100%" height={graphHeight} viewBox={`0 0 ${graphWidth} ${graphHeight}`} className="sandbox-power-graph-svg">
-                {/* Grid Lines */}
                 <line x1={0} y1={25} x2={graphWidth} y2={25} stroke="#1b1c22" strokeWidth={0.5} />
                 <line x1={0} y1={50} x2={graphWidth} y2={50} stroke="#1b1c22" strokeWidth={0.5} />
                 <line x1={0} y1={75} x2={graphWidth} y2={75} stroke="#1b1c22" strokeWidth={0.5} />
-                
-                {/* Max Consumption (Orange dashed line) */}
+
                 <line
                   x1={0} y1={maxConsY} x2={graphWidth} y2={maxConsY}
                   stroke="#f97316" strokeWidth={1} strokeDasharray="3 3"
                   opacity={0.8}
                 />
-                
-                {/* Capacity (Yellow solid line) */}
+
                 <line
                   x1={0} y1={capY} x2={graphWidth} y2={capY}
                   stroke="#fbbf24" strokeWidth={2}
                   opacity={0.9}
                 />
-                
-                {/* Consumption / Demand (Glowing Blue line) */}
+
                 <path
                   d={loadPath}
                   stroke="#3b82f6" strokeWidth={1.5} fill="none"
-                  className={!isTripped ? "sandbox-graph-blue-line" : ""}
+                  className={!isTripped ? 'sandbox-graph-blue-line' : ''}
                   opacity={0.8}
                 />
 
-                {/* Actual Production (Glowing White / Grey line) */}
                 <line
                   x1={0} y1={loadY} x2={graphWidth} y2={loadY}
-                  stroke={isTripped ? "#ef4444" : "#e4e3e0"} strokeWidth={1.2}
-                  strokeDasharray={isTripped ? "none" : "8 4"}
-                  className={!isTripped ? "sandbox-graph-production-line" : ""}
+                  stroke={isTripped ? '#ef4444' : '#e4e3e0'} strokeWidth={1.2}
+                  strokeDasharray={isTripped ? 'none' : '8 4'}
+                  className={!isTripped ? 'sandbox-graph-production-line' : ''}
                   opacity={0.9}
                 />
 
-                {/* Live values overlays */}
                 <text x={4} y={capY - 4} fontSize={8} fill="#fbbf24" fontWeight="600" opacity={0.85}>
                   CAP: {capacity.toFixed(0)} MW
                 </text>
@@ -242,48 +320,48 @@ export function PowerInspector({ line, state, stats, dispatch }: PowerInspectorP
               <span className="legend-item"><span className="legend-dot bg-white" /> Production</span>
               <span className="legend-item"><span className="legend-dot bg-orange" /> Max Cons</span>
             </div>
-          </div>
-        )}
 
-        {/* Load bar */}
-        {capacity > 0 && (
-          <div className="inspector-section">
-            <div className="load-bar-header">
-              <span>Grid Load</span>
-              <span>{Math.round(ratio * 100)}%</span>
-            </div>
-            <div className="load-bar-track">
-              <div
-                className="load-bar-fill"
-                style={{
-                  width: `${Math.min(100, ratio * 100)}%`,
-                  background: healthColor,
-                }}
-              />
-            </div>
-            {!isTripped && (
-              <div className="load-margin-hint">
-                Remaining Safety Margin: <strong>{margin.toFixed(0)} MW</strong>
+            <div className="mt-3">
+              <div className="belt-load-track">
+                <div
+                  className="belt-load-fill"
+                  style={{
+                    width: `${Math.min(100, ratio * 100)}%`,
+                    background: healthColor,
+                    boxShadow: `0 0 8px ${healthColor}55`,
+                  }}
+                />
               </div>
-            )}
-          </div>
+              {!isTripped && (
+                <div className="text-[10px] font-mono text-slate-400 mt-1.5 flex items-center justify-between">
+                  <span>SAFETY MARGIN</span>
+                  <strong className="text-[#10b981]">{margin.toFixed(0)} MW</strong>
+                </div>
+              )}
+            </div>
+          </SandboxInspectorSection>
         )}
 
         {/* Network Breakdown */}
-        <div className="inspector-section info-panel">
-          <h3>NETWORK BREAKDOWN</h3>
-          <div className="info-row">
-            <span>Power Generators</span>
-            <strong>{generatorsCount}</strong>
+        <SandboxInspectorSection label="NETWORK BREAKDOWN">
+          <div className="flex flex-col gap-1.5 text-[11px] font-mono">
+            <div className="flex items-center justify-between text-slate-300">
+              <span className="text-slate-400">Power Generators</span>
+              <strong className="text-[#22d3ee]">{generatorsCount}</strong>
+            </div>
+            <div className="flex items-center justify-between text-slate-300">
+              <span className="text-slate-400">Active Consumers</span>
+              <strong className="text-[#e4e3e0]">{consumersCount}</strong>
+            </div>
+            <div className="flex items-center justify-between text-slate-300">
+              <span className="text-slate-400">Max Potential Draw</span>
+              <strong className="text-[#f59e0b]">{maxConsumption.toFixed(0)} MW</strong>
+            </div>
           </div>
-          <div className="info-row">
-            <span>Active Power Consumers</span>
-            <strong>{consumersCount}</strong>
-          </div>
-        </div>
+        </SandboxInspectorSection>
 
         {isTripped && (
-          <div className="tripped-alert-box">
+          <div className="tripped-alert-box" style={{ marginTop: 0 }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" />
@@ -291,15 +369,17 @@ export function PowerInspector({ line, state, stats, dispatch }: PowerInspectorP
             </svg>
             <div>
               <h4>FUSE TRIPPED</h4>
-              <p>The grid load exceeds total production capacity. Disconnect some machines or build more generators to restore power.</p>
+              <p>Grid load exceeds production capacity. Disconnect consumers or build more generators.</p>
             </div>
           </div>
         )}
-      </div>
 
-      <div className="inspector-footer">
-        <button className="inspector-delete-btn" onClick={handleDelete}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <button
+          type="button"
+          className="w-full py-2 rounded border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          onClick={handleDelete}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6l-1 14H6L5 6" />
           </svg>

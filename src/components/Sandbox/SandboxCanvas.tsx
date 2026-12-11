@@ -24,6 +24,9 @@ import {
   canPlace,
   zoomAroundPoint,
   clampZoom,
+  getRotatedFootprint,
+  rotatePortRelative,
+  getPortOutwardNormal,
 } from '../../engine/sandbox/snapping';
 import {
   getMachineFootprint,
@@ -41,7 +44,10 @@ import type {
   SandboxBelt,
   SandboxPowerLine,
   GridPosition,
+  MachineRotation,
+  PortMedium,
 } from '../../engine/sandbox/types';
+import { items, recipes } from '../../engine/data';
 import { MachineSvgImage } from './MachineSvgImage';
 import { getBeltTier } from './BeltInspector';
 
@@ -58,6 +64,26 @@ interface PlacingState {
 interface BeltDrawState {
   fromMachineId: string;
   fromPortId: string;
+  medium: PortMedium;
+}
+
+function rotateCW(rot: MachineRotation): MachineRotation {
+  return ((rot + 90) % 360) as MachineRotation;
+}
+
+function buildCurvedPortPath(
+  p1: { x: number; y: number },
+  n1: { nx: number; ny: number },
+  p2: { x: number; y: number },
+  n2: { nx: number; ny: number }
+): string {
+  const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+  const handle = Math.max(24, Math.min(140, dist * 0.45));
+  const c1x = p1.x + n1.nx * handle;
+  const c1y = p1.y + n1.ny * handle;
+  const c2x = p2.x + n2.nx * handle;
+  const c2y = p2.y + n2.ny * handle;
+  return `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -92,14 +118,16 @@ interface DragSelectState {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function SandboxCanvas() {
-  const { state, dispatch, stats } = useSandbox();
+  const { state, dispatch, stats, notify } = useSandbox();
   const svgRef   = useRef<SVGSVGElement>(null);
   const outerRef = useRef<HTMLDivElement>(null);
+  const recipeById = useMemo(() => new Map(recipes.map((r) => [r.id, r])), []);
 
-  // Tool mode — lifted from toolbar via a CustomEvent for simplicity
+  // Tool mode — synchronized with Toolbar via CustomEvent
   const [toolMode, setToolMode] = useState<ToolMode>('select');
   const [heatmapMode, setHeatmapMode] = useState(false);
   const [placing, setPlacing]   = useState<PlacingState | null>(null);
+  const [placingRotation, setPlacingRotation] = useState<MachineRotation>(0);
   const [beltDraw, setBeltDraw] = useState<BeltDrawState | null>(null);
   const [powerDraw, setPowerDraw] = useState<{ fromInstanceId: string } | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -127,11 +155,12 @@ export function SandboxCanvas() {
   // Drag-to-move a placed machine (select mode). State drives the ghost preview;
   // the ref holds live values read synchronously by the mouse handlers.
   const [dragMachine, setDragMachine] = useState<
-    { instanceId: string; machineId: string; ghostCol: number; ghostRow: number; canDrop: boolean } | null
+    { instanceId: string; machineId: string; rotation: MachineRotation; ghostCol: number; ghostRow: number; canDrop: boolean } | null
   >(null);
   const dragMachineRef = useRef<{
     instanceId: string;
     machineId: string;
+    rotation: MachineRotation;
     startCol: number;
     startRow: number;
     pointerStartCol: number;
@@ -170,7 +199,7 @@ export function SandboxCanvas() {
     return () => window.removeEventListener('sandbox:heatmap', handler);
   }, []);
 
-  // Listen for blueprint stamp events from the BlueprintShelf
+  // Listen for blueprint stamp events from the BlueprintShelf or Ctrl+D
   useEffect(() => {
     const handler = () => {
       setIsPasteMode(true);
@@ -178,6 +207,56 @@ export function SandboxCanvas() {
     window.addEventListener('sandbox:stamp-blueprint', handler);
     return () => window.removeEventListener('sandbox:stamp-blueprint', handler);
   }, []);
+
+  // Listen for rotate requests from R hotkey or Toolbar Rotate button
+  useEffect(() => {
+    const onRotate = () => {
+      if (toolMode === 'place') {
+        setPlacingRotation((prev) => rotateCW(prev));
+      } else if (state.selectedMachineIds.length > 1) {
+        dispatch({ type: 'BULK_ROTATE', instanceIds: state.selectedMachineIds });
+      } else if (state.selectedMachineId) {
+        dispatch({ type: 'ROTATE_MACHINE', instanceId: state.selectedMachineId });
+      }
+    };
+    window.addEventListener('sandbox:rotate', onRotate);
+    return () => window.removeEventListener('sandbox:rotate', onRotate);
+  }, [toolMode, state.selectedMachineId, state.selectedMachineIds, dispatch]);
+
+  const { viewOffset, zoom, cellSize, showGrid, machines: placedMachines, belts: placedBelts } = state;
+
+  const fitViewToMachines = useCallback(() => {
+    const rect = outerRef.current?.getBoundingClientRect();
+    const w = rect?.width || 900;
+    const h = rect?.height || 600;
+    if (placedMachines.length === 0) {
+      dispatch({ type: 'SET_VIEWPORT', offset: { x: 80, y: 80 }, zoom: 1.0 });
+      return;
+    }
+    let minCol = Infinity;
+    let minRow = Infinity;
+    let maxCol = -Infinity;
+    let maxRow = -Infinity;
+    for (const m of placedMachines) {
+      const fp = getRotatedFootprint(getMachineFootprint(m.machineId), m.rotation);
+      minCol = Math.min(minCol, m.position.col);
+      minRow = Math.min(minRow, m.position.row);
+      maxCol = Math.max(maxCol, m.position.col + fp.width);
+      maxRow = Math.max(maxRow, m.position.row + fp.height);
+    }
+    const contentW = Math.max(cellSize, (maxCol - minCol) * cellSize);
+    const contentH = Math.max(cellSize, (maxRow - minRow) * cellSize);
+    const pad = 70;
+    const newZoom = clampZoom(Math.min((w - pad * 2) / contentW, (h - pad * 2) / contentH, 1.4));
+    const offsetX = (w - contentW * newZoom) / 2 - minCol * cellSize * newZoom;
+    const offsetY = (h - contentH * newZoom) / 2 - minRow * cellSize * newZoom;
+    dispatch({ type: 'SET_VIEWPORT', offset: { x: offsetX, y: offsetY }, zoom: newZoom });
+  }, [placedMachines, cellSize, dispatch]);
+
+  useEffect(() => {
+    window.addEventListener('sandbox:fit-view', fitViewToMachines);
+    return () => window.removeEventListener('sandbox:fit-view', fitViewToMachines);
+  }, [fitViewToMachines]);
 
   // ESC cancels any active tool/selection
   useEffect(() => {
@@ -202,9 +281,16 @@ export function SandboxCanvas() {
     return () => window.removeEventListener('keydown', handler);
   }, [dispatch]);
 
-  // Ctrl+C / Ctrl+V / Ctrl+A keyboard shortcuts
+  // Ctrl+C / Ctrl+V / Ctrl+A keyboard shortcuts (ignore text inputs)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
       if (!e.ctrlKey && !e.metaKey) return;
       if (e.key === 'c' || e.key === 'C') {
         e.preventDefault();
@@ -225,8 +311,6 @@ export function SandboxCanvas() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [dispatch, state.clipboard, state.machines]);
-
-  const { viewOffset, zoom, cellSize, showGrid, machines: placedMachines, belts: placedBelts } = state;
 
   // ── Coordinate helpers ──────────────────────────────────────────────────────
 
@@ -264,12 +348,12 @@ export function SandboxCanvas() {
         const fp = getMachineFootprint(d.machineId);
         // Validate against every OTHER machine (ignore the one being dragged)
         const without = { ...state, machines: state.machines.filter((m) => m.instanceId !== d.instanceId) };
-        const ok = canPlace(without, d.machineId, { col: newCol, row: newRow }, fp, FOOTPRINT_MAP);
+        const ok = canPlace(without, d.machineId, { col: newCol, row: newRow }, fp, FOOTPRINT_MAP, d.instanceId, d.rotation);
         d.ghostCol = newCol;
         d.ghostRow = newRow;
         d.canDrop = ok;
         if (newCol !== d.startCol || newRow !== d.startRow) d.moved = true;
-        setDragMachine({ instanceId: d.instanceId, machineId: d.machineId, ghostCol: newCol, ghostRow: newRow, canDrop: ok });
+        setDragMachine({ instanceId: d.instanceId, machineId: d.machineId, rotation: d.rotation, ghostCol: newCol, ghostRow: newRow, canDrop: ok });
         return;
       }
 
@@ -295,24 +379,27 @@ export function SandboxCanvas() {
       if (placing) {
         const gridPos = pxToGrid(x, y);
         const fp = getMachineFootprint(placing.machineId);
-        const ok = canPlace(state, placing.machineId, gridPos, fp, FOOTPRINT_MAP);
+        const ok = canPlace(state, placing.machineId, gridPos, fp, FOOTPRINT_MAP, undefined, placingRotation);
         setPlacing((prev) => prev ? { ...prev, ghostPos: gridPos, canDrop: ok } : null);
 
         // Zoop: if Shift held, compute a line of ghosts from first click to current
         if (isZooping && placing.ghostPos) {
+          const rotFp = getRotatedFootprint(fp, placingRotation);
           const startPos = placing.ghostPos;
           const dx = gridPos.col - startPos.col;
           const dy = gridPos.row - startPos.row;
           const isHorizontal = Math.abs(dx) >= Math.abs(dy);
-          const count = isHorizontal ? Math.abs(dx) + 1 : Math.abs(dy) + 1;
-          const stepCol = isHorizontal ? (dx >= 0 ? 1 : -1) : 0;
-          const stepRow = !isHorizontal ? (dy >= 0 ? 1 : -1) : 0;
+          const count = isHorizontal
+            ? Math.max(1, Math.floor(Math.abs(dx) / rotFp.width) + 1)
+            : Math.max(1, Math.floor(Math.abs(dy) / rotFp.height) + 1);
+          const stepCol = isHorizontal ? (dx >= 0 ? rotFp.width : -rotFp.width) : 0;
+          const stepRow = !isHorizontal ? (dy >= 0 ? rotFp.height : -rotFp.height) : 0;
 
           const ghosts = Array.from({ length: count }, (_, i) => {
             const col = startPos.col + i * stepCol;
             const row = startPos.row + i * stepRow;
             const testState = { ...state, machines: [...state.machines] };
-            const canDrop = canPlace(testState, placing.machineId, { col, row }, fp, FOOTPRINT_MAP);
+            const canDrop = canPlace(testState, placing.machineId, { col, row }, fp, FOOTPRINT_MAP, undefined, placingRotation);
             return { col, row, canDrop };
           });
           setZoopGhosts(ghosts);
@@ -325,7 +412,7 @@ export function SandboxCanvas() {
         setPasteGhostAnchor(gridPos);
       }
     },
-    [isPanning, placing, pxToGrid, state, dispatch, zoom, getSVGPoint, dragSelect, isZooping, isPasteMode]
+    [isPanning, placing, placingRotation, pxToGrid, state, dispatch, zoom, getSVGPoint, dragSelect, isZooping, isPasteMode]
   );
 
   const handleMouseDown = useCallback(
@@ -375,7 +462,7 @@ export function SandboxCanvas() {
         if (maxX - minX > dragThreshold || maxY - minY > dragThreshold) {
           // Find all machines whose centre falls inside the selection box
           const hits = placedMachines.filter((m) => {
-            const fp = getMachineFootprint(m.machineId);
+            const fp = getRotatedFootprint(getMachineFootprint(m.machineId), m.rotation);
             const origin = gridToPx(m.position.col, m.position.row);
             const cx = origin.x + (fp.width * cellSize * zoom) / 2;
             const cy = origin.y + (fp.height * cellSize * zoom) / 2;
@@ -429,11 +516,11 @@ export function SandboxCanvas() {
       if (isZooping && zoopGhosts.length > 1 && placing) {
         const validGhosts = zoopGhosts.filter((g) => g.canDrop);
         if (validGhosts.length > 0) {
-          const newMachines = validGhosts.map((g) => ({
+          const newMachines: SandboxMachine[] = validGhosts.map((g) => ({
             instanceId: generateId(),
             machineId: placing.machineId,
             position: { col: g.col, row: g.row },
-            rotation: 0,
+            rotation: placingRotation,
             recipeId: null,
             overclock: 100,
           }));
@@ -453,11 +540,11 @@ export function SandboxCanvas() {
 
       // ── Normal single place ────────────────────────────────────────────────
       if (toolMode === 'place' && placing?.ghostPos && placing.canDrop && !isZooping) {
-        const machine = {
+        const machine: SandboxMachine = {
           instanceId: generateId(),
           machineId:  placing.machineId,
           position:   placing.ghostPos,
-          rotation:   0,
+          rotation:   placingRotation,
           recipeId:   null,
           overclock:  100,
         };
@@ -474,7 +561,7 @@ export function SandboxCanvas() {
       }
     },
     [
-      toolMode, placing, isPanning, dispatch, getSVGPoint,
+      toolMode, placing, placingRotation, isPanning, dispatch, getSVGPoint,
       isPasteMode, pasteGhostAnchor, state.clipboard,
       isZooping, zoopGhosts,
     ]
@@ -538,6 +625,7 @@ export function SandboxCanvas() {
       dragMachineRef.current = {
         instanceId: machine.instanceId,
         machineId: machine.machineId,
+        rotation: machine.rotation,
         startCol: machine.position.col,
         startRow: machine.position.row,
         pointerStartCol: ptr.col,
@@ -550,6 +638,7 @@ export function SandboxCanvas() {
       setDragMachine({
         instanceId: machine.instanceId,
         machineId: machine.machineId,
+        rotation: machine.rotation,
         ghostCol: machine.position.col,
         ghostRow: machine.position.row,
         canDrop: true,
@@ -589,9 +678,9 @@ export function SandboxCanvas() {
           if (maxConns > 0 && currentConns < maxConns) {
             setPowerDraw({ fromInstanceId: machine.instanceId });
           } else if (maxConns === 0) {
-            alert('This machine does not support power connections.');
+            notify('This machine does not support power connections.', 'warning');
           } else {
-            alert(`Max connection limit reached! This machine allows up to ${maxConns} connections.`);
+            notify(`Max connection limit reached (${maxConns} max).`, 'warning');
           }
         } else {
           const alreadyConnected = (state.powerLines ?? []).some(
@@ -600,7 +689,7 @@ export function SandboxCanvas() {
               (pl.fromMachineId === machine.instanceId && pl.toMachineId === powerDraw.fromInstanceId)
           );
           if (alreadyConnected) {
-            alert('These machines are already connected.');
+            notify('These machines are already connected.', 'warning');
             return;
           }
           if (machine.instanceId === powerDraw.fromInstanceId) {
@@ -608,7 +697,7 @@ export function SandboxCanvas() {
             return;
           }
           if (currentConns >= maxConns) {
-            alert(`Target connection limit reached! This machine allows up to ${maxConns} connections.`);
+            notify(`Target connection limit reached (${maxConns} max).`, 'warning');
             return;
           }
           const line = {
@@ -621,36 +710,60 @@ export function SandboxCanvas() {
         }
       }
     },
-    [toolMode, dispatch, powerDraw, state.powerLines]
+    [toolMode, dispatch, powerDraw, state.powerLines, notify]
   );
 
   // ── Port click for belt drawing ─────────────────────────────────────────────
 
   const handlePortClick = useCallback(
-    (e: React.MouseEvent, machineInstanceId: string, portId: string, portType: 'input' | 'output') => {
+    (
+      e: React.MouseEvent,
+      machineInstanceId: string,
+      portId: string,
+      portType: 'input' | 'output',
+      medium: PortMedium
+    ) => {
       e.stopPropagation();
       if (toolMode !== 'belt') return;
 
       if (!beltDraw) {
-        // Start belt from an output port
         if (portType === 'output') {
-          setBeltDraw({ fromMachineId: machineInstanceId, fromPortId: portId });
+          setBeltDraw({ fromMachineId: machineInstanceId, fromPortId: portId, medium });
+        } else {
+          notify('Start from an output port (orange/cyan) first.', 'info');
         }
-      } else {
-        // Complete belt to an input port
-        if (portType === 'input' && machineInstanceId !== beltDraw.fromMachineId) {
-          const belt: SandboxBelt = {
-            beltId: generateId(),
-            from: { machineInstanceId: beltDraw.fromMachineId, portId: beltDraw.fromPortId },
-            to:   { machineInstanceId, portId },
-            tier: 'mk1',
-          };
-          dispatch({ type: 'ADD_BELT', belt });
-          setBeltDraw(null);
-        }
+        return;
       }
+
+      if (portType !== 'input' || machineInstanceId === beltDraw.fromMachineId) {
+        return;
+      }
+
+      if (beltDraw.medium !== medium) {
+        notify('Conveyor belts cannot connect directly to fluid pipes.', 'warning');
+        return;
+      }
+
+      const duplicate = placedBelts.some(
+        (b) =>
+          (b.from.machineInstanceId === beltDraw.fromMachineId && b.from.portId === beltDraw.fromPortId) ||
+          (b.to.machineInstanceId === machineInstanceId && b.to.portId === portId)
+      );
+      if (duplicate) {
+        notify('One of these ports already has a belt attached.', 'warning');
+        return;
+      }
+
+      const belt: SandboxBelt = {
+        beltId: generateId(),
+        from: { machineInstanceId: beltDraw.fromMachineId, portId: beltDraw.fromPortId },
+        to:   { machineInstanceId, portId },
+        tier: state.activeBeltTier ?? 'mk1',
+      };
+      dispatch({ type: 'ADD_BELT', belt });
+      setBeltDraw(null);
     },
-    [toolMode, beltDraw, dispatch]
+    [toolMode, beltDraw, dispatch, notify, placedBelts, state.activeBeltTier]
   );
 
   // ── Render helpers ──────────────────────────────────────────────────────────
@@ -687,7 +800,8 @@ export function SandboxCanvas() {
   }, [showGrid, viewOffset, zoom, cellSize]);
 
   const renderMachine = (machine: SandboxMachine) => {
-    const fp      = getMachineFootprint(machine.machineId);
+    const baseFp  = getMachineFootprint(machine.machineId);
+    const fp      = getRotatedFootprint(baseFp, machine.rotation);
     const entry   = getMachineEntry(machine.machineId);
     const origin  = gridToPx(machine.position.col, machine.position.row);
     const w       = fp.width  * cellSize * zoom;
@@ -698,6 +812,8 @@ export function SandboxCanvas() {
     const machineName = getMachineName(machine.machineId);
     const machineImageUrl = getMachineImageUrl(machine.machineId);
     const tp      = stats.machineThroughputs[machine.instanceId];
+    const selectedRecipe = machine.recipeId ? recipeById.get(machine.recipeId) : undefined;
+    const outputItem = selectedRecipe ? items[selectedRecipe.outputItemId] : undefined;
 
     // Power validation
     const pStatus = stats.machinePowerGridStatus?.[machine.instanceId];
@@ -736,6 +852,14 @@ export function SandboxCanvas() {
 
     // Status indicator color (red if unpowered/tripped, gray if unassigned, accent if active)
     const statusColor = isUnpowered ? '#ef4444' : (!machine.recipeId ? '#6b7280' : accent);
+    const topBar = Math.max(4, Math.min(7, h * 0.08));
+    const hasBottomTelemetry = Boolean(
+      (tp && w > 50) ||
+      (isSwitch && w > 30) ||
+      (!selectedRecipe && !isLogistics && !isSwitch && !isGenerator && w > 56 && h > 44)
+    );
+    const imgSize = Math.min(w * 0.74, (h - topBar) * 0.72);
+    const imgY = topBar + ((h - topBar) - imgSize) / 2 - (hasBottomTelemetry ? h * 0.05 : 0);
 
     return (
       <g
@@ -745,43 +869,70 @@ export function SandboxCanvas() {
         onClick={(e) => handleMachineClick(e, machine)}
         style={{ cursor: toolMode === 'delete' ? 'crosshair' : toolMode === 'select' ? 'move' : 'pointer' }}
       >
-        {/* Shadow */}
-        <rect x={3} y={3} width={w} height={h} rx={3} fill="rgba(0,0,0,0.4)" />
+        {/* Machined Drop Shadow */}
+        <rect x={3} y={3} width={w} height={h} rx={4} fill="rgba(0,0,0,0.52)" />
 
-        {/* Body */}
+        {/* Armored Heavy E-Terminal Chassis Body */}
         <rect
-          x={0} y={0} width={w} height={h} rx={3}
-          fill="#151820"
+          x={0} y={0} width={w} height={h} rx={4}
+          fill="url(#sf-tile-bg)"
           stroke={effectiveStroke}
-          strokeWidth={isSelected ? 2.5 : 1.5}
-          opacity={0.96}
+          strokeWidth={isSelected ? 2 : 1.35}
+          opacity={0.98}
           className={`${isUnpowered ? 'sandbox-machine-unpowered-pulse' : ''} ${heatmapPulseClass}`.trim()}
         />
 
-        {/* Accent top bar */}
-        <rect x={0} y={0} width={w} height={Math.max(4, h * 0.06)} rx={3} fill={isUnpowered ? '#ef4444' : effectiveAccent} opacity={0.85} />
+        {/* Inner machined bevel edge */}
+        {w > 22 && h > 22 && (
+          <rect
+            x={2} y={2} width={w - 4} height={h - 4} rx={2.5}
+            fill="none"
+            stroke="rgba(255,255,255,0.06)"
+            strokeWidth={1}
+            style={{ pointerEvents: 'none' }}
+          />
+        )}
 
-        {/* Status dot (top-right) */}
-        <circle cx={w - 8} cy={8} r={4} fill={isSwitch ? (switchOn ? '#10b981' : '#ef4444') : (heatmapColor ?? statusColor)} className={isUnpowered ? 'sandbox-unpowered-dot-flash' : ''} />
+        {/* Top Hazard/Accent Bar */}
+        <rect
+          x={1} y={1} width={Math.max(0, w - 2)} height={topBar} rx={2}
+          fill={isUnpowered ? '#ef4444' : effectiveAccent}
+          opacity={0.9}
+        />
 
-        {/* Machine photo (local-first, remote fallback) — falls back to the
-            name label below for sandbox-only machines without an image. */}
+        {/* Status LED (top-right) */}
+        <circle
+          cx={w - 8}
+          cy={Math.max(8, topBar + 6)}
+          r={3.5}
+          fill={isSwitch ? (switchOn ? '#10b981' : '#ef4444') : (heatmapColor ?? statusColor)}
+          stroke="#090c12"
+          strokeWidth={1}
+          className={isUnpowered ? 'sandbox-unpowered-dot-flash' : ''}
+        />
+
+        {/* Backlit Ambient Halo + Machine Photo */}
         {machineImageUrl ? (
-          (() => {
-            const topBar = Math.max(4, h * 0.06);
-            const imgSize = Math.min(w * 0.78, (h - topBar) * 0.74);
-            return (
-              <MachineSvgImage
-                machineId={machine.machineId}
-                fallbackUrl={machineImageUrl}
-                x={(w - imgSize) / 2}
-                y={topBar + ((h - topBar) - imgSize) / 2 - h * 0.04}
-                width={imgSize}
-                height={imgSize}
-                alt={machineName}
+          <>
+            {w > 24 && h > 24 && (
+              <circle
+                cx={w / 2}
+                cy={imgY + imgSize / 2}
+                r={imgSize * 0.58}
+                fill="url(#sf-tile-spot)"
+                style={{ pointerEvents: 'none' }}
               />
-            );
-          })()
+            )}
+            <MachineSvgImage
+              machineId={machine.machineId}
+              fallbackUrl={machineImageUrl}
+              x={(w - imgSize) / 2}
+              y={imgY}
+              width={imgSize}
+              height={imgSize}
+              alt={machineName}
+            />
+          </>
         ) : (
           w > 40 && (
             <text
@@ -798,25 +949,97 @@ export function SandboxCanvas() {
           )
         )}
 
-        {/* Output rate / switch state label */}
-        {((tp && w > 50) || (isSwitch && w > 30)) && (
-          <text
-            x={w / 2} y={h - 8}
-            textAnchor="middle"
-            fontSize={Math.max(7, Math.min(9, w * 0.1))}
-            fill={isSwitch ? (switchOn ? '#10b981' : '#ef4444') : (isUnpowered ? '#ef4444' : accent)}
-            fontFamily="'Inter', monospace"
-            fontWeight={isSwitch ? "700" : "400"}
-            style={{ pointerEvents: 'none', userSelect: 'none' }}
-          >
-            {isSwitch
-              ? (switchOn ? 'CLOSED (ON)' : 'OPEN (OFF)')
-              : (isUnpowered ? 'No Power' : `${tp.outputRate.toFixed(1)}/min`)}
-          </text>
+        {/* Live Recipe Output Item Icon Overlay Badge (top-left socket) */}
+        {selectedRecipe && w >= 42 && h >= 42 && (() => {
+          const badgeSize = Math.max(16, Math.min(24, Math.min(w, h) * 0.28));
+          const bx = 5;
+          const by = topBar + 4;
+          return (
+            <g style={{ pointerEvents: 'none' }}>
+              <rect
+                x={bx}
+                y={by}
+                width={badgeSize}
+                height={badgeSize}
+                rx={4}
+                fill="#090d14"
+                stroke={effectiveAccent}
+                strokeOpacity={0.72}
+                strokeWidth={1}
+              />
+              <MachineSvgImage
+                machineId={selectedRecipe.outputItemId}
+                fallbackUrl={outputItem?.imageUrl}
+                x={bx + 2}
+                y={by + 2}
+                width={badgeSize - 4}
+                height={badgeSize - 4}
+                alt={outputItem?.name ?? selectedRecipe.outputItemId}
+              />
+            </g>
+          );
+        })()}
+
+        {/* Bottom Telemetry Pill: Output Rate / Switch State / Unassigned */}
+        {hasBottomTelemetry && (
+          <g style={{ pointerEvents: 'none' }}>
+            <rect
+              x={Math.max(4, w * 0.08)}
+              y={h - 15}
+              width={Math.max(0, w * 0.84)}
+              height={12}
+              rx={2.5}
+              fill="rgba(8, 11, 17, 0.9)"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth={0.75}
+            />
+            <text
+              x={w / 2}
+              y={h - 6.5}
+              textAnchor="middle"
+              fontSize={Math.max(7, Math.min(9, w * 0.095))}
+              fill={
+                isSwitch
+                  ? (switchOn ? '#10b981' : '#ef4444')
+                  : isUnpowered
+                    ? '#ef4444'
+                    : !selectedRecipe
+                      ? '#64748b'
+                      : accent
+              }
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontWeight="700"
+              style={{ userSelect: 'none' }}
+            >
+              {isSwitch
+                ? (w > 58 ? (switchOn ? 'CLOSED (ON)' : 'OPEN (OFF)') : (switchOn ? 'ON' : 'OFF'))
+                : isUnpowered
+                  ? 'NO POWER'
+                  : tp
+                    ? (w > 64 ? `${tp.outputRate.toFixed(1)}/min` : `${tp.outputRate.toFixed(1)}/m`)
+                    : 'NO RECIPE'}
+            </text>
+          </g>
         )}
 
         {/* Ports */}
         {renderPorts(machine, w, h)}
+
+        {/* Rotation badge (top-right next to status LED when rotated and readable) */}
+        {machine.rotation !== 0 && w > 48 && (
+          <text
+            x={w - 15}
+            y={Math.max(11, topBar + 8.5)}
+            textAnchor="end"
+            fontSize={7.5}
+            fill="#94a3b8"
+            fontFamily="ui-monospace, monospace"
+            fontWeight="700"
+            style={{ pointerEvents: 'none', userSelect: 'none' }}
+          >
+            {machine.rotation}°
+          </text>
+        )}
 
         {/* Power connection point (pulsing node in power mode) */}
         {toolMode === 'power' && getMachineMaxConnections(machine.machineId) > 0 && (
@@ -863,47 +1086,79 @@ export function SandboxCanvas() {
     const accent = entry?.accentColor ?? '#f48721';
 
     return ports.map((port) => {
-      const px = port.relX * machineW;
-      const py = port.relY * machineH;
+      const rotatedPort = rotatePortRelative(port.relX, port.relY, machine.rotation);
+      const px = rotatedPort.relX * machineW;
+      const py = rotatedPort.relY * machineH;
+      const { nx, ny } = getPortOutwardNormal(rotatedPort.relX, rotatedPort.relY);
       const isOutput = port.type === 'output';
       const isPipe = port.medium === 'pipe';
       const isActive = beltDraw?.fromMachineId === machine.instanceId && beltDraw.fromPortId === port.id;
+      const isCompatibleTarget =
+        beltDraw !== null &&
+        !isOutput &&
+        machine.instanceId !== beltDraw.fromMachineId &&
+        port.medium === beltDraw.medium;
+
+      // Arrow points outward along edge normal for output ports, inward for input ports
+      const dirX = isOutput ? nx : -nx;
+      const dirY = isOutput ? ny : -ny;
+      const angleDeg = (Math.atan2(dirY, dirX) * 180) / Math.PI;
+
+      const baseFill = isActive
+        ? '#f48721'
+        : isCompatibleTarget
+          ? '#22c55e'
+          : isOutput
+            ? isPipe
+              ? '#22d3ee'
+              : accent
+            : '#374151';
 
       return (
         <g
           key={port.id}
-          onClick={(e) => handlePortClick(e, machine.instanceId, port.id, port.type)}
+          onClick={(e) => handlePortClick(e, machine.instanceId, port.id, port.type, port.medium)}
           style={{ cursor: toolMode === 'belt' ? 'crosshair' : 'default' }}
         >
           {/* Hit area */}
           <circle cx={px} cy={py} r={10} fill="transparent" />
-          {/* Visual */}
+          {/* Target highlight ring when belt draw is seeking a matching input */}
+          {isCompatibleTarget && (
+            <circle
+              cx={px}
+              cy={py}
+              r={9}
+              fill="none"
+              stroke="#22c55e"
+              strokeWidth={1.5}
+              strokeDasharray="3 2"
+              opacity={0.85}
+            />
+          )}
+          {/* Visual port shape */}
           {isPipe ? (
             <rect
               x={px - 6} y={py - 6} width={12} height={12} rx={2}
-              fill={isActive ? '#f48721' : isOutput ? accent : '#374151'}
-              stroke={isOutput ? '#e4e3e0' : '#6b7280'}
+              fill={baseFill}
+              stroke={isOutput || isCompatibleTarget ? '#e4e3e0' : '#6b7280'}
               strokeWidth={1.5}
             />
           ) : (
             <circle
               cx={px} cy={py} r={6}
-              fill={isActive ? '#f48721' : isOutput ? accent : '#374151'}
-              stroke={isOutput ? '#e4e3e0' : '#6b7280'}
+              fill={baseFill}
+              stroke={isOutput || isCompatibleTarget ? '#e4e3e0' : '#6b7280'}
               strokeWidth={1.5}
             />
           )}
-          {/* Port direction arrow */}
-          {toolMode === 'belt' && (
-            <text
-              x={px} y={py}
-              textAnchor="middle" dominantBaseline="middle"
-              fontSize={6} fill="white" fontWeight="bold"
-              style={{ pointerEvents: 'none', userSelect: 'none' }}
-            >
-              {isOutput ? '▶' : '◀'}
-            </text>
-          )}
+          {/* Directional orientation triangle */}
+          <polygon
+            points="-2.5,-2.8 3.2,0 -2.5,2.8"
+            fill="#ffffff"
+            transform={`translate(${px}, ${py}) rotate(${angleDeg})`}
+            style={{ pointerEvents: 'none' }}
+            opacity={toolMode === 'belt' || isActive || isCompatibleTarget ? 0.95 : 0.72}
+          />
         </g>
       );
     });
@@ -920,17 +1175,23 @@ export function SandboxCanvas() {
     const toPort     = toPorts.find((p) => p.id === belt.to.portId);
     if (!fromPort || !toPort) return null;
 
-    const fromFp = getMachineFootprint(fromMachine.machineId);
-    const toFp   = getMachineFootprint(toMachine.machineId);
+    const fromFp = getRotatedFootprint(getMachineFootprint(fromMachine.machineId), fromMachine.rotation);
+    const toFp   = getRotatedFootprint(getMachineFootprint(toMachine.machineId), toMachine.rotation);
 
     const fp1 = portToPixel(
       fromMachine.position.col, fromMachine.position.row, fromFp,
-      fromPort.relX, fromPort.relY, viewOffset, zoom, cellSize
+      fromPort.relX, fromPort.relY, viewOffset, zoom, cellSize, fromMachine.rotation
     );
     const fp2 = portToPixel(
       toMachine.position.col, toMachine.position.row, toFp,
-      toPort.relX, toPort.relY, viewOffset, zoom, cellSize
+      toPort.relX, toPort.relY, viewOffset, zoom, cellSize, toMachine.rotation
     );
+
+    const rotFromPort = rotatePortRelative(fromPort.relX, fromPort.relY, fromMachine.rotation);
+    const rotToPort   = rotatePortRelative(toPort.relX, toPort.relY, toMachine.rotation);
+    const n1 = getPortOutwardNormal(rotFromPort.relX, rotFromPort.relY);
+    const n2 = getPortOutwardNormal(rotToPort.relX, rotToPort.relY);
+    const path = buildCurvedPortPath(fp1, n1, fp2, n2);
 
     const load = stats.beltLoads[belt.beltId];
     const tierData = getBeltTier(belt.tier);
@@ -952,9 +1213,6 @@ export function SandboxCanvas() {
 
     const midX = (fp1.x + fp2.x) / 2;
     const midY = (fp1.y + fp2.y) / 2;
-    const dy   = fp2.y - fp1.y;
-
-    const path = `M ${fp1.x} ${fp1.y} C ${fp1.x} ${fp1.y + dy * 0.5}, ${fp2.x} ${fp2.y - dy * 0.5}, ${fp2.x} ${fp2.y}`;
 
     const isSelected = state.selectedBeltId === belt.beltId;
 
@@ -1027,8 +1285,8 @@ export function SandboxCanvas() {
     const toMachine   = placedMachines.find((m) => m.instanceId === pl.toMachineId);
     if (!fromMachine || !toMachine) return null;
 
-    const fromFp = getMachineFootprint(fromMachine.machineId);
-    const toFp   = getMachineFootprint(toMachine.machineId);
+    const fromFp = getRotatedFootprint(getMachineFootprint(fromMachine.machineId), fromMachine.rotation);
+    const toFp   = getRotatedFootprint(getMachineFootprint(toMachine.machineId), toMachine.rotation);
 
     const fromPos = gridToPx(fromMachine.position.col, fromMachine.position.row);
     const toPos   = gridToPx(toMachine.position.col, toMachine.position.row);
@@ -1112,12 +1370,43 @@ export function SandboxCanvas() {
     );
   };
 
+  const renderBeltDrawPreview = () => {
+    if (!beltDraw || toolMode !== 'belt') return null;
+    const fromMachine = placedMachines.find((m) => m.instanceId === beltDraw.fromMachineId);
+    if (!fromMachine) return null;
+    const fromPort = getMachinePorts(fromMachine.machineId).find((p) => p.id === beltDraw.fromPortId);
+    if (!fromPort) return null;
+
+    const fromFp = getMachineFootprint(fromMachine.machineId);
+    const p1 = portToPixel(
+      fromMachine.position.col, fromMachine.position.row, fromFp,
+      fromPort.relX, fromPort.relY, viewOffset, zoom, cellSize, fromMachine.rotation
+    );
+    const rotPort = rotatePortRelative(fromPort.relX, fromPort.relY, fromMachine.rotation);
+    const n1 = getPortOutwardNormal(rotPort.relX, rotPort.relY);
+    const n2 = { nx: -n1.nx, ny: -n1.ny };
+    const path = buildCurvedPortPath(p1, n1, mousePos, n2);
+    const strokeColor = beltDraw.medium === 'pipe' ? '#22d3ee' : getBeltTier(state.activeBeltTier ?? 'mk1').color;
+
+    return (
+      <path
+        d={path}
+        stroke={strokeColor}
+        strokeWidth={2.5}
+        strokeDasharray="6 4"
+        fill="none"
+        opacity={0.85}
+        style={{ pointerEvents: 'none' }}
+      />
+    );
+  };
+
   const renderPowerLinePreview = () => {
     if (!powerDraw || toolMode !== 'power') return null;
     const fromMachine = placedMachines.find((m) => m.instanceId === powerDraw.fromInstanceId);
     if (!fromMachine) return null;
 
-    const fromFp = getMachineFootprint(fromMachine.machineId);
+    const fromFp = getRotatedFootprint(getMachineFootprint(fromMachine.machineId), fromMachine.rotation);
     const fromPos = gridToPx(fromMachine.position.col, fromMachine.position.row);
 
     const p1 = {
@@ -1151,28 +1440,65 @@ export function SandboxCanvas() {
 
   const renderGhost = () => {
     if (!placing?.ghostPos) return null;
-    const fp     = getMachineFootprint(placing.machineId);
+    const baseFp = getMachineFootprint(placing.machineId);
+    const fp     = getRotatedFootprint(baseFp, placingRotation);
+    const ports  = getMachinePorts(placing.machineId);
     const origin = gridToPx(placing.ghostPos.col, placing.ghostPos.row);
     const w = fp.width  * cellSize * zoom;
     const h = fp.height * cellSize * zoom;
     const color = placing.canDrop ? '#22c55e' : '#ef4444';
 
     return (
-      <rect
-        x={origin.x} y={origin.y} width={w} height={h} rx={3}
-        fill={color}
-        fillOpacity={0.2}
-        stroke={color}
-        strokeWidth={2}
-        strokeDasharray="6 3"
-        style={{ pointerEvents: 'none' }}
-      />
+      <g style={{ pointerEvents: 'none' }}>
+        <rect
+          x={origin.x} y={origin.y} width={w} height={h} rx={3}
+          fill={color}
+          fillOpacity={0.2}
+          stroke={color}
+          strokeWidth={2}
+          strokeDasharray="6 3"
+        />
+        {ports.map((port) => {
+          const rotPort = rotatePortRelative(port.relX, port.relY, placingRotation);
+          const px = origin.x + rotPort.relX * w;
+          const py = origin.y + rotPort.relY * h;
+          const { nx, ny } = getPortOutwardNormal(rotPort.relX, rotPort.relY);
+          const isOutput = port.type === 'output';
+          const angleDeg = (Math.atan2(isOutput ? ny : -ny, isOutput ? nx : -nx) * 180) / Math.PI;
+          return (
+            <g key={port.id}>
+              <circle
+                cx={px} cy={py} r={5}
+                fill={isOutput ? (port.medium === 'pipe' ? '#22d3ee' : '#f48721') : '#475569'}
+                stroke="#ffffff"
+                strokeWidth={1.2}
+              />
+              <polygon
+                points="-2.2,-2.4 2.8,0 -2.2,2.4"
+                fill="#ffffff"
+                transform={`translate(${px}, ${py}) rotate(${angleDeg})`}
+              />
+            </g>
+          );
+        })}
+        <text
+          x={origin.x + w / 2}
+          y={origin.y - 6}
+          textAnchor="middle"
+          fontSize={10}
+          fill={color}
+          fontFamily="monospace"
+          fontWeight="700"
+        >
+          {getMachineName(placing.machineId)} · {placingRotation}° (R)
+        </text>
+      </g>
     );
   };
 
   const renderMachineDragGhost = () => {
     if (!dragMachine) return null;
-    const fp     = getMachineFootprint(dragMachine.machineId);
+    const fp     = getRotatedFootprint(getMachineFootprint(dragMachine.machineId), dragMachine.rotation);
     const origin = gridToPx(dragMachine.ghostCol, dragMachine.ghostRow);
     const w = fp.width  * cellSize * zoom;
     const h = fp.height * cellSize * zoom;
@@ -1214,7 +1540,7 @@ export function SandboxCanvas() {
 
   const renderZoopGhosts = () => {
     if (!isZooping || zoopGhosts.length === 0 || !placing) return null;
-    const fp = getMachineFootprint(placing.machineId);
+    const fp = getRotatedFootprint(getMachineFootprint(placing.machineId), placingRotation);
     return (
       <>
         {zoopGhosts.map((g, i) => {
@@ -1262,7 +1588,7 @@ export function SandboxCanvas() {
     return (
       <>
         {state.clipboard.map((entry, i) => {
-          const fp = getMachineFootprint(entry.machineId);
+          const fp = getRotatedFootprint(getMachineFootprint(entry.machineId), entry.rotation);
           const col = pasteGhostAnchor.col + entry.relCol;
           const row = pasteGhostAnchor.row + entry.relRow;
           const origin = gridToPx(col, row);
@@ -1305,10 +1631,24 @@ export function SandboxCanvas() {
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
+      onContextMenu={(e) => {
+        if (beltDraw || powerDraw || isPasteMode || isZooping || toolMode !== 'select') {
+          e.preventDefault();
+          setBeltDraw(null);
+          setPowerDraw(null);
+          setIsPasteMode(false);
+          setPasteGhostAnchor(null);
+          setIsZooping(false);
+          setZoopGhosts([]);
+          setPlacing(null);
+          setToolMode('select');
+          window.dispatchEvent(new CustomEvent('sandbox:tool', { detail: { mode: 'select' } }));
+        }
+      }}
     >
       {!isFocused && (
         <div className="sandbox-focus-hint" aria-hidden="true">
-          Click canvas to interact · scroll to zoom
+          Click canvas to interact · scroll to zoom · right-click to cancel tool
         </div>
       )}
       <svg
@@ -1317,12 +1657,25 @@ export function SandboxCanvas() {
         onMouseMove={handleMouseMove}
         onClick={handleCanvasClick}
       >
+        <defs>
+          <linearGradient id="sf-tile-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1b222e" />
+            <stop offset="100%" stopColor="#10151d" />
+          </linearGradient>
+          <radialGradient id="sf-tile-spot" cx="50%" cy="46%" r="54%">
+            <stop offset="0%" stopColor="rgba(255, 255, 255, 0.14)" />
+            <stop offset="48%" stopColor="rgba(244, 135, 33, 0.07)" />
+            <stop offset="100%" stopColor="rgba(16, 21, 29, 0)" />
+          </radialGradient>
+        </defs>
+
         {/* Grid */}
         <g className="sandbox-grid">{gridLines}</g>
 
         {/* Belts (rendered below machines) */}
         <g className="sandbox-belts">
           {placedBelts.map(renderBelt)}
+          {renderBeltDrawPreview()}
         </g>
 
         {/* Machines */}
@@ -1390,9 +1743,52 @@ export function SandboxCanvas() {
         </div>
       )}
 
-      {/* Zoom indicator */}
-      <div className="sandbox-zoom-badge">
-        {Math.round(zoom * 100)}%
+      {/* Interactive Zoom & Fit HUD */}
+      <div className="sandbox-zoom-hud">
+        <button
+          type="button"
+          className="sandbox-zoom-btn"
+          onClick={() => {
+            const rect = outerRef.current?.getBoundingClientRect();
+            const px = (rect?.width || 800) / 2;
+            const py = (rect?.height || 600) / 2;
+            const nz = clampZoom(zoom / 1.2);
+            dispatch({ type: 'SET_VIEWPORT', offset: zoomAroundPoint(viewOffset, zoom, nz, px, py), zoom: nz });
+          }}
+          title="Zoom out"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          className="sandbox-zoom-btn"
+          onClick={() => dispatch({ type: 'SET_VIEWPORT', offset: { x: 80, y: 80 }, zoom: 1.0 })}
+          title="Reset zoom to 100%"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <button
+          type="button"
+          className="sandbox-zoom-btn"
+          onClick={() => {
+            const rect = outerRef.current?.getBoundingClientRect();
+            const px = (rect?.width || 800) / 2;
+            const py = (rect?.height || 600) / 2;
+            const nz = clampZoom(zoom * 1.2);
+            dispatch({ type: 'SET_VIEWPORT', offset: zoomAroundPoint(viewOffset, zoom, nz, px, py), zoom: nz });
+          }}
+          title="Zoom in"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          className="sandbox-zoom-btn"
+          onClick={fitViewToMachines}
+          title="Fit factory to screen"
+        >
+          Fit
+        </button>
       </div>
 
       {/* Heatmap diagnostics legend */}

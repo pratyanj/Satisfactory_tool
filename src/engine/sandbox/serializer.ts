@@ -4,9 +4,18 @@
  * Handles save/load of sandbox layouts to localStorage and URL share hashes.
  */
 
-import type { SandboxState, SandboxAction, SandboxMachine, ClipboardEntry, BlueprintEntry, SandboxPowerLine } from './types';
+import type {
+  SandboxState,
+  SandboxAction,
+  SandboxMachine,
+  SandboxBelt,
+  ClipboardEntry,
+  BlueprintEntry,
+  SandboxPowerLine,
+  MachineRotation,
+} from './types';
 import { getMachineFootprint, getMachinePorts, getMachineMaxConnections } from './machineRegistry';
-import { canPlace } from './snapping';
+import { canPlace, getRotatedFootprint, rotatePortRelative } from './snapping';
 
 const STORAGE_KEY = 'ficsit_sandbox_v1';
 const BLUEPRINT_KEY = 'ficsit_blueprints_v1';
@@ -67,6 +76,7 @@ export const DEFAULT_STATE: SandboxState = {
   zoom: 1.0,
   cellSize: 64,
   showGrid: true,
+  activeBeltTier: 'mk1',
 };
 
 // ─── LocalStorage ─────────────────────────────────────────────────────────────
@@ -98,6 +108,7 @@ export function loadFromLocalStorage(): SandboxState | null {
       ...DEFAULT_STATE,
       ...parsed,
       powerLines: parsed.powerLines ?? [],
+      activeBeltTier: parsed.activeBeltTier ?? 'mk1',
     };
   } catch (e) {
     console.warn('[Sandbox] Failed to load from localStorage', e);
@@ -143,7 +154,7 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
       const fp = getMachineFootprint(action.machine.machineId);
       const fpMap = buildFootprintMap(state.machines);
       fpMap.set(action.machine.machineId, fp);
-      if (!canPlace(state, action.machine.machineId, action.machine.position, fp, fpMap)) {
+      if (!canPlace(state, action.machine.machineId, action.machine.position, fp, fpMap, undefined, action.machine.rotation)) {
         console.warn('[FICSIT Sandbox] Blocked PLACE_MACHINE due to overlap validation at', action.machine.position);
         return state;
       }
@@ -164,7 +175,7 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
         ...state,
         machines: state.machines.filter((m) => m.instanceId !== action.instanceId),
       };
-      if (!canPlace(stateWithout, targetMach.machineId, action.position, fp, fpMap)) {
+      if (!canPlace(stateWithout, targetMach.machineId, action.position, fp, fpMap, targetMach.instanceId, targetMach.rotation)) {
         console.warn('[FICSIT Sandbox] Blocked MOVE_MACHINE due to overlap validation at', action.position);
         return state;
       }
@@ -178,16 +189,49 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
       };
     }
 
-
-    case 'ROTATE_MACHINE':
+    case 'ROTATE_MACHINE': {
+      const targetMach = state.machines.find((m) => m.instanceId === action.instanceId);
+      if (!targetMach) return state;
+      const next = ((targetMach.rotation + 90) % 360) as MachineRotation;
+      const fp = getMachineFootprint(targetMach.machineId);
+      const fpMap = buildFootprintMap(state.machines);
+      const stateWithout = {
+        ...state,
+        machines: state.machines.filter((m) => m.instanceId !== action.instanceId),
+      };
+      if (!canPlace(stateWithout, targetMach.machineId, targetMach.position, fp, fpMap, targetMach.instanceId, next)) {
+        console.warn('[FICSIT Sandbox] Blocked ROTATE_MACHINE due to overlap at', targetMach.position);
+        return state;
+      }
       return {
         ...state,
-        machines: state.machines.map((m) => {
-          if (m.instanceId !== action.instanceId) return m;
-          const next = ((m.rotation + 90) % 360) as 0 | 90 | 180 | 270;
-          return { ...m, rotation: next };
-        }),
+        machines: state.machines.map((m) =>
+          m.instanceId === action.instanceId ? { ...m, rotation: next } : m
+        ),
       };
+    }
+
+    case 'BULK_ROTATE': {
+      if (action.instanceIds.length === 0) return state;
+      const idSet = new Set(action.instanceIds);
+      const fpMap = buildFootprintMap(state.machines);
+      let changed = false;
+      const updatedMachines = state.machines.map((m) => {
+        if (!idSet.has(m.instanceId)) return m;
+        const next = ((m.rotation + 90) % 360) as MachineRotation;
+        const fp = getMachineFootprint(m.machineId);
+        const othersState = {
+          ...state,
+          machines: state.machines.filter((x) => x.instanceId !== m.instanceId),
+        };
+        if (!canPlace(othersState, m.machineId, m.position, fp, fpMap, m.instanceId, next)) {
+          return m;
+        }
+        changed = true;
+        return { ...m, rotation: next };
+      });
+      return changed ? { ...state, machines: updatedMachines } : state;
+    }
 
     case 'DELETE_MACHINE':
       return {
@@ -235,6 +279,12 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
         belts: state.belts.map((b) =>
           b.beltId === action.beltId ? { ...b, tier: action.tier } : b
         ),
+      };
+
+    case 'SET_ACTIVE_BELT_TIER':
+      return {
+        ...state,
+        activeBeltTier: action.tier,
       };
 
     case 'SET_RECIPE':
@@ -320,8 +370,26 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
     case 'LOAD_STATE':
       return action.state;
 
+    case 'IMPORT_STATE':
+      return {
+        ...state,
+        machines: action.machines,
+        belts: action.belts,
+        powerLines: action.powerLines,
+        selectedMachineId: null,
+        selectedMachineIds: [],
+        selectedBeltId: null,
+        selectedPowerLineId: null,
+      };
+
     case 'CLEAR_ALL':
-      return { ...DEFAULT_STATE, viewOffset: state.viewOffset, zoom: state.zoom };
+      return {
+        ...DEFAULT_STATE,
+        viewOffset: state.viewOffset,
+        zoom: state.zoom,
+        activeBeltTier: state.activeBeltTier,
+        showGrid: state.showGrid,
+      };
 
     // ── Phase 4: Multi-Selection & Arrays ──────────────────────────────────────
 
@@ -390,7 +458,7 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
       for (const mach of action.machines) {
         const fp = getMachineFootprint(mach.machineId);
         fpMap.set(mach.machineId, fp);
-        if (canPlace(tempState, mach.machineId, mach.position, fp, fpMap)) {
+        if (canPlace(tempState, mach.machineId, mach.position, fp, fpMap, undefined, mach.rotation)) {
           validMachines.push(mach);
           tempState.machines.push(mach);
         } else {
@@ -464,13 +532,14 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
       fpMap.set(manifoldMachineId, manifoldFp);
 
       for (const target of sorted) {
-        const targetFp = getMachineFootprint(target.machineId);
+        const targetFp = getRotatedFootprint(getMachineFootprint(target.machineId), target.rotation);
         const ports = getMachinePorts(target.machineId);
         const matchPort = ports.find((p) => p.type === portType && p.medium === 'belt');
         if (!matchPort) continue;
 
-        // Place the manifold node one row above (input) or below (output)
-        const manifoldCol = target.position.col + Math.round(matchPort.relX * (targetFp.width - 1));
+        const rotMatchPort = rotatePortRelative(matchPort.relX, matchPort.relY, target.rotation);
+        // Place the manifold node outside the rotated input/output side
+        const manifoldCol = target.position.col + Math.round(rotMatchPort.relX * (targetFp.width - 1));
         const manifoldRow =
           portType === 'input'
             ? target.position.row - manifoldFp.height
@@ -571,7 +640,7 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
         if (getMachineMaxConnections(target.machineId) === 0) continue;
         if (!target.position) continue;
 
-        const targetFp = getMachineFootprint(target.machineId);
+        const targetFp = getRotatedFootprint(getMachineFootprint(target.machineId), target.rotation);
 
         
         // Find a free cell adjacent to the target machine (prefer bottom-right or right)
@@ -632,5 +701,202 @@ export function sandboxReducer(state: SandboxState, action: SandboxAction): Sand
 
     default:
       return state;
+  }
+}
+
+// ─── Undo / Redo History Wrapper ──────────────────────────────────────────────
+
+export interface SandboxSnapshot {
+  machines: SandboxMachine[];
+  belts: SandboxBelt[];
+  powerLines: SandboxPowerLine[];
+}
+
+export interface SandboxHistoryState {
+  present: SandboxState;
+  past: SandboxSnapshot[];
+  future: SandboxSnapshot[];
+}
+
+const MAX_HISTORY_STEPS = 50;
+
+const TRANSIENT_ACTIONS = new Set<SandboxAction['type']>([
+  'SELECT_MACHINE',
+  'SELECT_MULTIPLE_MACHINES',
+  'SELECT_ADD_MACHINE',
+  'SELECT_BELT',
+  'SELECT_POWER_LINE',
+  'COPY_SELECTION',
+  'LOAD_CLIPBOARD',
+  'SET_VIEWPORT',
+  'TOGGLE_GRID',
+  'SET_ACTIVE_BELT_TIER',
+]);
+
+function takeSnapshot(state: SandboxState): SandboxSnapshot {
+  return {
+    machines: state.machines,
+    belts: state.belts,
+    powerLines: state.powerLines ?? [],
+  };
+}
+
+function applySnapshot(state: SandboxState, snap: SandboxSnapshot): SandboxState {
+  const validIds = new Set(snap.machines.map((m) => m.instanceId));
+  const validBelts = new Set(snap.belts.map((b) => b.beltId));
+  const validLines = new Set(snap.powerLines.map((l) => l.lineId));
+  return {
+    ...state,
+    machines: snap.machines,
+    belts: snap.belts,
+    powerLines: snap.powerLines,
+    selectedMachineId:
+      state.selectedMachineId && validIds.has(state.selectedMachineId)
+        ? state.selectedMachineId
+        : null,
+    selectedMachineIds: state.selectedMachineIds.filter((id) => validIds.has(id)),
+    selectedBeltId:
+      state.selectedBeltId && validBelts.has(state.selectedBeltId) ? state.selectedBeltId : null,
+    selectedPowerLineId:
+      state.selectedPowerLineId && validLines.has(state.selectedPowerLineId)
+        ? state.selectedPowerLineId
+        : null,
+  };
+}
+
+export function createInitialHistoryState(initial: SandboxState): SandboxHistoryState {
+  return { present: initial, past: [], future: [] };
+}
+
+export function sandboxHistoryReducer(
+  history: SandboxHistoryState,
+  action: SandboxAction
+): SandboxHistoryState {
+  if (action.type === 'UNDO') {
+    if (history.past.length === 0) return history;
+    const prevSnap = history.past[history.past.length - 1];
+    return {
+      past: history.past.slice(0, -1),
+      present: applySnapshot(history.present, prevSnap),
+      future: [takeSnapshot(history.present), ...history.future].slice(0, MAX_HISTORY_STEPS),
+    };
+  }
+
+  if (action.type === 'REDO') {
+    if (history.future.length === 0) return history;
+    const [nextSnap, ...restFuture] = history.future;
+    return {
+      past: [...history.past, takeSnapshot(history.present)].slice(-MAX_HISTORY_STEPS),
+      present: applySnapshot(history.present, nextSnap),
+      future: restFuture,
+    };
+  }
+
+  const nextPresent = sandboxReducer(history.present, action);
+  if (nextPresent === history.present) return history;
+
+  const mutatedLayout =
+    nextPresent.machines !== history.present.machines ||
+    nextPresent.belts !== history.present.belts ||
+    nextPresent.powerLines !== history.present.powerLines;
+
+  if (TRANSIENT_ACTIONS.has(action.type) || !mutatedLayout) {
+    return { ...history, present: nextPresent };
+  }
+
+  return {
+    past: [...history.past, takeSnapshot(history.present)].slice(-MAX_HISTORY_STEPS),
+    present: nextPresent,
+    future: [],
+  };
+}
+
+// ─── JSON Export / Import ─────────────────────────────────────────────────────
+
+const VALID_ROTATIONS = new Set<number>([0, 90, 180, 270]);
+
+export function serializeSandboxJson(state: SandboxState): string {
+  return JSON.stringify(
+    {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      machines: state.machines,
+      belts: state.belts,
+      powerLines: state.powerLines ?? [],
+    },
+    null,
+    2
+  );
+}
+
+export function parseSandboxJson(
+  raw: string
+):
+  | { ok: true; machines: SandboxMachine[]; belts: SandboxBelt[]; powerLines: SandboxPowerLine[] }
+  | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.machines)) {
+      return { ok: false, error: 'Invalid layout file: missing machines array.' };
+    }
+
+    const machines: SandboxMachine[] = parsed.machines
+      .filter(
+        (m: any) =>
+          m &&
+          typeof m.instanceId === 'string' &&
+          typeof m.machineId === 'string' &&
+          m.position &&
+          Number.isFinite(Number(m.position.col)) &&
+          Number.isFinite(Number(m.position.row))
+      )
+      .map((m: any) => {
+        const rawRot = Number(m.rotation);
+        const rotation: MachineRotation = VALID_ROTATIONS.has(rawRot)
+          ? (rawRot as MachineRotation)
+          : 0;
+        const rawClock = Number(m.overclock ?? 100);
+        return {
+          instanceId: m.instanceId,
+          machineId: m.machineId,
+          position: {
+            col: Math.max(0, Math.round(Number(m.position.col))),
+            row: Math.max(0, Math.round(Number(m.position.row))),
+          },
+          rotation,
+          recipeId: typeof m.recipeId === 'string' ? m.recipeId : null,
+          overclock: Number.isFinite(rawClock) ? Math.max(1, Math.min(250, rawClock)) : 100,
+          ...(m.switchOn !== undefined ? { switchOn: Boolean(m.switchOn) } : {}),
+          ...(typeof m.fuelId === 'string' ? { fuelId: m.fuelId } : {}),
+        };
+      });
+
+    const machineIds = new Set(machines.map((m) => m.instanceId));
+
+    const belts: SandboxBelt[] = Array.isArray(parsed.belts)
+      ? parsed.belts.filter(
+          (b: any) =>
+            b &&
+            typeof b.beltId === 'string' &&
+            b.from &&
+            b.to &&
+            machineIds.has(b.from.machineInstanceId) &&
+            machineIds.has(b.to.machineInstanceId)
+        )
+      : [];
+
+    const powerLines: SandboxPowerLine[] = Array.isArray(parsed.powerLines)
+      ? parsed.powerLines.filter(
+          (pl: any) =>
+            pl &&
+            typeof pl.lineId === 'string' &&
+            machineIds.has(pl.fromMachineId) &&
+            machineIds.has(pl.toMachineId)
+        )
+      : [];
+
+    return { ok: true, machines, belts, powerLines };
+  } catch {
+    return { ok: false, error: 'Failed to parse JSON file.' };
   }
 }

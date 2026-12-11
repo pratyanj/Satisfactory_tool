@@ -1,11 +1,21 @@
 /**
- * FICSIT Sandbox — Machine Browser Sidebar
+ * FICSIT Sandbox — Armored Build Gun Catalog Sidebar
  *
- * Shows all available machines grouped by category.
- * Click to enter placement mode.
+ * Collapsible catalog with separated Machines & Blueprints tabs,
+ * category filter pills, backlit thumbnails, and List/Card views.
  */
 
 import React, { useState, useCallback } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  LayoutGrid,
+  List,
+  Search,
+  Wrench,
+  X,
+} from 'lucide-react';
 import {
   getMachinesByCategory,
   CATEGORY_LABELS,
@@ -24,19 +34,31 @@ interface SandboxSidebarProps {
   selectedMachineIds: string[];
 }
 
+type SidebarTab = 'machines' | 'blueprints';
+type CategoryFilter = 'all' | MachineCategory;
 type ViewMode = 'list' | 'card';
 const VIEW_STORAGE_KEY = 'sandbox-sidebar-view';
+
+const CATEGORY_SHORT_LABELS: { id: CategoryFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'production', label: 'Prod' },
+  { id: 'extraction', label: 'Extract' },
+  { id: 'logistics', label: 'Logi' },
+  { id: 'power', label: 'Power' },
+  { id: 'storage', label: 'Store' },
+];
 
 function loadViewMode(): ViewMode {
   if (typeof window === 'undefined') return 'list';
   return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'card' ? 'card' : 'list';
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 export function SandboxSidebar({ selectedMachineIds }: SandboxSidebarProps) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('machines');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [search, setSearch] = useState('');
-  const [collapsed, setCollapsed] = useState<Set<MachineCategory>>(new Set());
+  const [collapsedCats, setCollapsedCats] = useState<Set<MachineCategory>>(new Set());
   const [viewMode, setViewMode] = useState<ViewMode>(loadViewMode);
 
   const changeView = useCallback((mode: ViewMode) => {
@@ -45,7 +67,7 @@ export function SandboxSidebar({ selectedMachineIds }: SandboxSidebarProps) {
   }, []);
 
   const toggleCategory = useCallback((cat: MachineCategory) => {
-    setCollapsed((prev) => {
+    setCollapsedCats((prev) => {
       const next = new Set(prev);
       if (next.has(cat)) next.delete(cat);
       else next.add(cat);
@@ -54,7 +76,6 @@ export function SandboxSidebar({ selectedMachineIds }: SandboxSidebarProps) {
   }, []);
 
   const handleMachineClick = useCallback((machineId: string) => {
-    // Emit CustomEvent picked up by SandboxCanvas
     window.dispatchEvent(
       new CustomEvent('sandbox:tool', { detail: { mode: 'place', machineId } })
     );
@@ -62,142 +83,233 @@ export function SandboxSidebar({ selectedMachineIds }: SandboxSidebarProps) {
 
   const query = search.toLowerCase().trim();
 
-  return (
-    <aside className="sandbox-sidebar">
-      <div className="sandbox-sidebar-header">
-        <span className="sandbox-sidebar-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-            <rect x="14" y="14" width="7" height="7" rx="1" />
-          </svg>
-          MACHINES
-        </span>
-
-        <div className="sandbox-view-toggle" role="group" aria-label="View mode">
+  if (isCollapsed) {
+    return (
+      <aside className="sandbox-sidebar is-collapsed">
+        <div className="sandbox-sidebar-header justify-center px-2">
           <button
             type="button"
-            className={`sandbox-view-btn${viewMode === 'card' ? ' is-active' : ''}`}
-            onClick={() => changeView('card')}
-            aria-pressed={viewMode === 'card'}
-            title="Card view"
+            className="sandbox-sidebar-rail-btn"
+            onClick={() => setIsCollapsed(false)}
+            title="Expand Build Catalog"
+            aria-label="Expand Build Catalog"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="3" width="8" height="8" rx="1.5" />
-              <rect x="13" y="3" width="8" height="8" rx="1.5" />
-              <rect x="3" y="13" width="8" height="8" rx="1.5" />
-              <rect x="13" y="13" width="8" height="8" rx="1.5" />
-            </svg>
+            <ChevronRight size={14} />
+          </button>
+        </div>
+        <div className="flex flex-col items-center gap-2 py-3">
+          <button
+            type="button"
+            className="sandbox-sidebar-rail-btn"
+            onClick={() => {
+              setSidebarTab('machines');
+              setIsCollapsed(false);
+            }}
+            title="Open Machine Catalog"
+          >
+            <Wrench size={14} />
           </button>
           <button
             type="button"
-            className={`sandbox-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
-            onClick={() => changeView('list')}
-            aria-pressed={viewMode === 'list'}
-            title="List view"
+            className="sandbox-sidebar-rail-btn"
+            onClick={() => {
+              setSidebarTab('blueprints');
+              setIsCollapsed(false);
+            }}
+            title="Open Blueprints"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="8" y1="6" x2="20" y2="6" />
-              <line x1="8" y1="12" x2="20" y2="12" />
-              <line x1="8" y1="18" x2="20" y2="18" />
-              <line x1="3.5" y1="6" x2="3.6" y2="6" />
-              <line x1="3.5" y1="12" x2="3.6" y2="12" />
-              <line x1="3.5" y1="18" x2="3.6" y2="18" />
-            </svg>
+            <Layers size={14} />
+          </button>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="sandbox-sidebar">
+      {/* Armored Header */}
+      <div className="sandbox-sidebar-header">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="sf-power-hazard-chevrons" aria-hidden="true">
+            <span style={{ height: 12, width: 5 }} />
+            <span style={{ height: 12, width: 5 }} />
+          </div>
+          <span className="text-[10.5px] font-mono font-black tracking-[0.15em] uppercase text-[#e2e8f0] truncate">
+            Build Catalog
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {sidebarTab === 'machines' && (
+            <div className="sandbox-view-toggle" role="group" aria-label="View mode">
+              <button
+                type="button"
+                className={`sandbox-view-btn${viewMode === 'card' ? ' is-active' : ''}`}
+                onClick={() => changeView('card')}
+                aria-pressed={viewMode === 'card'}
+                title="Card grid view"
+              >
+                <LayoutGrid size={12} />
+              </button>
+              <button
+                type="button"
+                className={`sandbox-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
+                onClick={() => changeView('list')}
+                aria-pressed={viewMode === 'list'}
+                title="Compact list view"
+              >
+                <List size={12} />
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="sandbox-sidebar-rail-btn"
+            onClick={() => setIsCollapsed(true)}
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+          >
+            <ChevronLeft size={14} />
           </button>
         </div>
       </div>
 
-      {/* Search */}
-      <div className="sandbox-search">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search machines…"
-          className="sandbox-search-input"
-          id="sandbox-machine-search"
-          aria-label="Search machines"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch('')}
-            className="sandbox-search-clear"
-            aria-label="Clear search"
-          >✕</button>
-        )}
+      {/* Top Mode Switcher: Machines vs Blueprints */}
+      <div className="sandbox-sidebar-tabs">
+        <button
+          type="button"
+          className={`sandbox-sidebar-tab-btn ${sidebarTab === 'machines' ? 'is-active' : ''}`}
+          onClick={() => setSidebarTab('machines')}
+        >
+          <Wrench size={11} />
+          <span>Machines</span>
+        </button>
+        <button
+          type="button"
+          className={`sandbox-sidebar-tab-btn ${sidebarTab === 'blueprints' ? 'is-active' : ''}`}
+          onClick={() => setSidebarTab('blueprints')}
+        >
+          <Layers size={11} />
+          <span>Blueprints</span>
+        </button>
       </div>
 
-      {/* Machine list */}
-      <div className="sandbox-machine-list">
-        {CATEGORY_ORDER.map((cat) => {
-          const entries = getMachinesByCategory(cat).filter((entry) => {
-            if (!query) return true;
-            const name = getMachineName(entry.machineId);
-            return name.toLowerCase().includes(query) || cat.includes(query);
-          });
-
-          if (entries.length === 0) return null;
-
-          const isCollapsed = collapsed.has(cat);
-
-          return (
-            <div key={cat} className="sandbox-category">
+      {sidebarTab === 'blueprints' ? (
+        <div className="flex-1 overflow-y-auto sf-tscroll">
+          <BlueprintShelf selectedMachineIds={selectedMachineIds} />
+        </div>
+      ) : (
+        <>
+          {/* Search Bar */}
+          <div className="sandbox-search bg-[#0a0d14] border-b border-[#1c2333]">
+            <Search size={13} className="text-[#64748b] shrink-0" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search machines…"
+              className="sandbox-search-input text-[#e2e8f0]"
+              id="sandbox-machine-search"
+              aria-label="Search machines"
+            />
+            {search && (
               <button
-                className="sandbox-category-header"
-                onClick={() => toggleCategory(cat)}
-                aria-expanded={!isCollapsed}
+                type="button"
+                onClick={() => setSearch('')}
+                className="sandbox-search-clear"
+                aria-label="Clear search"
               >
-                <span
-                  className="sandbox-category-dot"
-                  style={{ background: entries[0]?.accentColor ?? '#6b7280' }}
-                />
-                <span>{CATEGORY_LABELS[cat]}</span>
-                <span className="sandbox-category-count">{entries.length}</span>
-                <svg
-                  width="12" height="12" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2.5"
-                  style={{
-                    transform: isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
-                    transition: 'transform 0.2s',
-                    marginLeft: 'auto',
-                    flexShrink: 0,
-                  }}
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
+                <X size={12} />
               </button>
+            )}
+          </div>
 
-              {!isCollapsed && (
-                viewMode === 'card' ? (
-                  <div className="sandbox-machine-grid">
-                    {entries.map((entry) => (
-                      <MachineCard key={entry.machineId} entry={entry} onPlace={handleMachineClick} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="sandbox-category-items">
-                    {entries.map((entry) => (
-                      <MachineListItem key={entry.machineId} entry={entry} onPlace={handleMachineClick} />
-                    ))}
-                  </div>
-                )
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <BlueprintShelf selectedMachineIds={selectedMachineIds} />
+          {/* Quick Category Pills */}
+          <div className="sandbox-cat-pills">
+            {CATEGORY_SHORT_LABELS.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`sandbox-cat-pill ${categoryFilter === cat.id ? 'is-active' : ''}`}
+                onClick={() => setCategoryFilter(cat.id)}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Machine List / Grid */}
+          <div className="sandbox-machine-list sf-tscroll">
+            {CATEGORY_ORDER.filter((cat) => categoryFilter === 'all' || categoryFilter === cat).map((cat) => {
+              const entries = getMachinesByCategory(cat).filter((entry) => {
+                if (!query) return true;
+                const name = getMachineName(entry.machineId);
+                return name.toLowerCase().includes(query) || cat.includes(query);
+              });
+
+              if (entries.length === 0) return null;
+
+              const isCollapsedCat = collapsedCats.has(cat);
+
+              return (
+                <div key={cat} className="sandbox-category">
+                  <button
+                    type="button"
+                    className="sandbox-category-header"
+                    onClick={() => toggleCategory(cat)}
+                    aria-expanded={!isCollapsedCat}
+                  >
+                    <span
+                      className="sandbox-category-dot"
+                      style={{ background: entries[0]?.accentColor ?? '#f48721' }}
+                    />
+                    <span>{CATEGORY_LABELS[cat]}</span>
+                    <span className="sandbox-category-count">{entries.length}</span>
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      style={{
+                        transform: isCollapsedCat ? 'rotate(-90deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s',
+                        marginLeft: 'auto',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+
+                  {!isCollapsedCat && (
+                    viewMode === 'card' ? (
+                      <div className="sandbox-machine-grid">
+                        {entries.map((entry) => (
+                          <MachineCard key={entry.machineId} entry={entry} onPlace={handleMachineClick} />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="sandbox-category-items">
+                        {entries.map((entry) => (
+                          <MachineListItem key={entry.machineId} entry={entry} onPlace={handleMachineClick} />
+                        ))}
+                      </div>
+                    )
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </aside>
   );
 }
 
-// ─── Shared machine presentation (list + card share this) ─────────────────────
+// ─── Shared Machine Presentation ──────────────────────────────────────────────
 
 function machineMeta(entry: MachineRegistryEntry) {
   const name = getMachineName(entry.machineId);
@@ -209,7 +321,6 @@ function machineMeta(entry: MachineRegistryEntry) {
   return { name, powerText, imageUrl: getMachineImageUrl(entry.machineId), footprint: entry.footprint };
 }
 
-/** Machine photo (local-first) or category glyph fallback. */
 function MachineThumb({
   entry,
   name,
@@ -226,10 +337,12 @@ function MachineThumb({
       idKey={entry.machineId}
       fallbackUrl={imageUrl}
       alt={name}
-      className={className ?? 'w-full h-full object-contain p-0.5 select-none pointer-events-none'}
+      className={className ?? 'w-full h-full object-contain select-none pointer-events-none'}
     />
   ) : (
-    <MachineIcon machineId={entry.machineId} color={entry.accentColor} />
+    <span className="text-[10px] font-mono font-black" style={{ color: entry.accentColor }}>
+      {name.slice(0, 2).toUpperCase()}
+    </span>
   );
 }
 
@@ -242,21 +355,23 @@ function MachineListItem({ entry, onPlace }: MachineItemProps) {
   const { name, powerText, imageUrl, footprint } = machineMeta(entry);
   return (
     <button
+      type="button"
       className="sandbox-machine-btn"
       onClick={() => onPlace(entry.machineId)}
       title={`${name} · ${footprint.width}×${footprint.height} foundations · ${powerText}`}
       id={`sandbox-machine-${entry.machineId}`}
     >
       <span
-        className="sandbox-machine-icon"
-        style={{ background: entry.accentColor + '22', borderColor: entry.accentColor + '55' }}
+        className="sf-power-icon-lit w-9 h-9 p-1 shrink-0"
+        style={{ borderColor: `${entry.accentColor}55` }}
       >
         <MachineThumb entry={entry} name={name} imageUrl={imageUrl} />
       </span>
       <span className="sandbox-machine-info">
         <span className="sandbox-machine-name">{name}</span>
         <span className="sandbox-machine-meta">
-          {footprint.width}×{footprint.height} · {powerText}
+          {footprint.width}×{footprint.height} ·{' '}
+          <span style={{ color: entry.accentColor }}>{powerText}</span>
         </span>
       </span>
     </button>
@@ -267,118 +382,23 @@ function MachineCard({ entry, onPlace }: MachineItemProps) {
   const { name, powerText, imageUrl, footprint } = machineMeta(entry);
   return (
     <button
+      type="button"
       className="sandbox-machine-card"
       onClick={() => onPlace(entry.machineId)}
       title={`${name} · ${footprint.width}×${footprint.height} foundations · ${powerText}`}
       id={`sandbox-machine-${entry.machineId}`}
     >
       <span
-        className="sandbox-machine-card-thumb"
-        style={{ background: entry.accentColor + '14', borderColor: entry.accentColor + '40' }}
+        className="sf-power-icon-lit w-12 h-12 p-1.5"
+        style={{ borderColor: `${entry.accentColor}55` }}
       >
-        <MachineThumb
-          entry={entry}
-          name={name}
-          imageUrl={imageUrl}
-          className="w-full h-full object-contain p-1.5 select-none pointer-events-none"
-        />
+        <MachineThumb entry={entry} name={name} imageUrl={imageUrl} />
       </span>
       <span className="sandbox-machine-card-name">{name}</span>
       <span className="sandbox-machine-card-meta">
-        {footprint.width}×{footprint.height} · {powerText}
+        {footprint.width}×{footprint.height} ·{' '}
+        <span style={{ color: entry.accentColor }}>{powerText}</span>
       </span>
     </button>
-  );
-}
-
-// ─── Machine Icon (SVG mini-icons per category) ───────────────────────────────
-
-function MachineIcon({ machineId, color }: { machineId: string; color: string }) {
-  const size = 18;
-  const s = { stroke: color, fill: 'none', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-
-  if (machineId.startsWith('power_pole') || machineId.includes('generator') || machineId.includes('nuclear') || machineId === 'biomass_burner') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <polygon {...s} points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-      </svg>
-    );
-  }
-  if (machineId.startsWith('miner')) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M12 2L2 7l10 5 10-5-10-5z" />
-        <path {...s} d="M2 17l10 5 10-5" />
-        <path {...s} d="M2 12l10 5 10-5" />
-      </svg>
-    );
-  }
-  if (machineId === 'smelter' || machineId === 'foundry') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-      </svg>
-    );
-  }
-  if (machineId === 'constructor' || machineId === 'assembler' || machineId === 'manufacturer') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <rect {...s} x="2" y="6" width="20" height="12" rx="2" />
-        <path {...s} d="M6 10h4M6 14h4M14 10h4M14 14h4" />
-      </svg>
-    );
-  }
-  if (machineId === 'refinery' || machineId === 'blender') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" />
-      </svg>
-    );
-  }
-  // Splitter — one-in three-out fork
-  if (machineId.includes('splitter')) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M12 4v6" />
-        <path {...s} d="M12 10L4 20M12 10l8 10" />
-        <path {...s} d="M12 10v10" />
-      </svg>
-    );
-  }
-  // Merger — three-in one-out converge
-  if (machineId.includes('merger')) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M12 20v-6" />
-        <path {...s} d="M12 14L4 4M12 14l8-10" />
-        <path {...s} d="M12 14V4" />
-      </svg>
-    );
-  }
-  // Storage container
-  if (machineId.includes('storage') || machineId.includes('container')) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M21 8v13H3V8" />
-        <path {...s} d="M23 3H1v5h22V3z" />
-        <path {...s} d="M10 12h4" />
-      </svg>
-    );
-  }
-  // Fluid buffer / pipe-based
-  if (machineId.includes('fluid') || machineId.includes('buffer') || machineId.includes('water') || machineId.includes('oil')) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <path {...s} d="M12 2L2 7l10 5 10-5-10-5z" />
-        <path {...s} d="M2 12l10 5 10-5" />
-      </svg>
-    );
-  }
-  // Generic fallback
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24">
-      <rect {...s} x="3" y="3" width="18" height="18" rx="2" />
-      <path {...s} d="M3 9h18M9 21V9" />
-    </svg>
   );
 }
