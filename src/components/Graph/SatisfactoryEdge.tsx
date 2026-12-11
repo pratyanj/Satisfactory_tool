@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppImage } from '../AppImage';
+import { AppImage } from '../Common/AppImage';
 import { BaseEdge, EdgeProps, getSmoothStepPath, EdgeLabelRenderer } from '@xyflow/react';
 
 export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({
@@ -37,12 +37,12 @@ export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({
     targetX,
     targetY: tY,
     targetPosition,
-    borderRadius: 0,
+    borderRadius: 8,
   });
 
   const isOverloaded = !!data?.isOverloaded;
   const isFluid = !!data?.isFluid;
-  const flowRate = data?.rate as number || 0;
+  const flowRate = (data?.rate as number) || 0;
 
   // Belt/pipe planning info (B)
   const lanes = (data?.lanes as number) ?? 1;
@@ -52,39 +52,68 @@ export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({
   const recommendedTier = data?.recommendedTier as string | null | undefined;
 
   // Animation duration inversely proportional to flow
-  const duration = isOverloaded ? 0.4 : Math.max(0.6, 3 / (flowRate / 60 + 0.5));
+  const duration = isOverloaded ? 0.45 : Math.max(0.6, 3 / (flowRate / 60 + 0.5));
 
-  // Belts = slate, solid; Pipes (fluids/gases) = cyan, flowing dashes. Overload = red for both.
-  const baseStroke = isOverloaded ? '#ef4444' : isFluid ? '#0891b2' : '#64748b';
-  const flowStroke = isOverloaded ? '#fecaca' : isFluid ? '#67e8f9' : '#cbd5e1';
-  // Pipes get longer dashes (continuous fluid), belts get short dots (discrete items).
-  const flowDashArray = isFluid ? '10, 8' : '4, 16';
+  // Armored conduit colors matching Option 2 manifold sockets
+  const channelStroke = isOverloaded ? '#6b1818' : isFluid ? '#0d364a' : '#202938';
+  const coreRailStroke = isOverloaded ? '#ef4444' : '#38bdf8';
+  const flowStroke = isOverloaded ? '#fca5a5' : isFluid ? '#67e8f9' : '#38bdf8';
+  // Dash+gap periods sum to 20 to match @keyframes dash (20 -> 0) seamlessly
+  const flowDashArray = isFluid ? '12, 8' : '5, 15';
 
   return (
     <>
+      {/* Layer 1: Solid Outer Armored Conduit Casing */}
       <BaseEdge
         path={edgePath}
         markerEnd={markerEnd}
         style={{
           ...style,
-          stroke: baseStroke,
-          strokeWidth: isOverloaded ? 4 : 3,
-          transition: 'stroke 0.3s, stroke-width 0.3s'
+          stroke: '#090b10',
+          strokeWidth: isOverloaded ? 9 : 8,
+          strokeDasharray: 'none',
+          animation: 'none',
+          strokeLinecap: 'butt',
+          strokeLinejoin: 'round',
+          transition: 'stroke 0.25s, stroke-width 0.25s',
         }}
       />
 
-      {/* Moving flow animation — keyframe is in index.css */}
+      {/* Layer 2: Solid Inner Machined Channel Bed */}
+      <path
+        d={edgePath}
+        fill="none"
+        stroke={channelStroke}
+        strokeWidth={isOverloaded ? 5 : 4.5}
+        strokeLinecap="butt"
+        strokeLinejoin="round"
+        style={{ strokeDasharray: 'none', animation: 'none' }}
+      />
+
+      {/* Layer 3a: Luminous Inner Track Rail (always visible even when animations are off) */}
+      <path
+        d={edgePath}
+        fill="none"
+        stroke={coreRailStroke}
+        strokeWidth={1.25}
+        strokeOpacity={isOverloaded ? 0.55 : 0.3}
+        strokeLinecap="butt"
+        strokeLinejoin="round"
+        style={{ strokeDasharray: 'none', animation: 'none' }}
+      />
+
+      {/* Layer 3b: Animated Conduit Energy / Item Pulse */}
       {!data?.disableAnimations && (
         <path
           d={edgePath}
           fill="none"
           stroke={flowStroke}
-          strokeWidth={2}
-          strokeDasharray={flowDashArray}
+          strokeWidth={2.2}
           strokeLinecap="round"
           style={{
+            strokeDasharray: flowDashArray,
             animation: `dash ${duration}s linear infinite`,
-            opacity: 0.8
+            opacity: 0.92,
           }}
         />
       )}
@@ -100,13 +129,13 @@ export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({
             className="nodrag nopan"
           >
             <div
-                className={`px-2 py-0.5 rounded border text-[10px] font-mono font-bold shadow-sm flex items-center gap-1.5 ${
-                    isOverloaded
-                    ? 'bg-[#7f1d1d] text-white border-[#ef4444]'
-                    : isFluid
-                    ? 'bg-[#0c2a33] text-[#cffafe] border-[#0e7490]'
-                    : 'bg-[#151619] text-[#e5e7eb] border-[#374151]'
-                }`}
+              className={`px-2 py-0.5 rounded border text-[10px] font-mono font-bold flex items-center gap-1.5 ${
+                isOverloaded
+                  ? 'bg-[#2b0b0e] text-[#fecaca] border-[#ef4444] shadow-[0_0_12px_rgba(239,68,68,0.28)]'
+                  : isFluid
+                  ? 'bg-[#071620] text-[#bae6fd] border-[#0284c7] shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
+                  : 'bg-[#090d14] text-[#e2e8f0] border-[#263246] shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
+              }`}
             >
               {isFluid && (
                 <span title="Pipe (fluid)" className="shrink-0" style={{ color: '#67e8f9' }}>
@@ -121,18 +150,18 @@ export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({
                   fallbackUrl={data.itemImageUrl as string}
                   className="w-4 h-4 object-contain shrink-0"
                   alt="Item"
-                />)}
+                />
+              )}
               {label}
             </div>
 
-            {/* Belt/pipe planning line (B): lanes × tier + utilization, with an
-                upgrade hint when more than one lane is needed. */}
+            {/* Belt/pipe planning line (B): lanes × tier + utilization */}
             <div className="mt-0.5 flex items-center justify-center gap-1 whitespace-nowrap">
               <span
-                className={`px-1 py-px rounded text-[8px] font-mono font-bold border ${
+                className={`px-1.5 py-px rounded text-[8px] font-mono font-bold border ${
                   isOverloaded
-                    ? 'bg-[#3a1414] text-[#fca5a5] border-[#7f1d1d]'
-                    : 'bg-[#101216] text-[#94a3b8] border-[#2a2d33]'
+                    ? 'bg-[#20090b] text-[#fca5a5] border-[#7f1d1d]'
+                    : 'bg-[#080b10] text-[#94a3b8] border-[#1e2636]'
                 }`}
                 title={`${lanes}× ${transportName} at ${utilizationPct}% capacity`}
               >
@@ -140,7 +169,7 @@ export const SatisfactoryEdge = React.memo(function SatisfactoryEdge({
               </span>
               {recommendedTier && (
                 <span
-                  className="px-1 py-px rounded text-[8px] font-mono font-bold bg-[#0f2417] text-[#4ade80] border border-[#15803d]"
+                  className="px-1.5 py-px rounded text-[8px] font-mono font-bold bg-[#071f13] text-[#4ade80] border border-[#15803d]"
                   title={`A single ${recommendedTier} carries ${flowRate.toFixed(0)}/min — upgrade to use one ${transportNoun.toLowerCase()} instead of ${lanes}.`}
                 >
                   → 1× {recommendedTier}

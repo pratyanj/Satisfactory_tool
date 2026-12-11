@@ -754,9 +754,9 @@ export function mapSolverResultToGraph(
     traverseAggregated(root);
   }
 
-  // Apply Dagre layout — use taller nodes to accommodate recipe details
-  const NODE_W = 380;
-  const NODE_H = 160;
+  // Apply Dagre layout — matches compact Option 2 chassis dimensions (344x136)
+  const NODE_W = 344;
+  const NODE_H = 136;
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
   dagreGraph.setGraph({ rankdir: 'LR', nodesep: 40, ranksep: 120 });

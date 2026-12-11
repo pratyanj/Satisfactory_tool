@@ -101,7 +101,7 @@
           { "itemId": "quickwire", "name": "Quickwire", "amount": 300 }
         ],
         "unlocks": [
-          { "type": "building", "id": "build_power_pole_mk2", "name": "Power Pole Mk.2" }
+          { "type": "building", "id": "power_pole_mk2", "name": "Power Pole Mk.2" }
         ],
         "parents": ["caterium_electronics"]
       },
@@ -132,7 +132,7 @@
           { "itemId": "steel_pipe", "name": "Steel Pipe", "amount": 200 }
         ],
         "unlocks": [
-          { "type": "building", "id": "build_power_pole_mk3", "name": "Power Pole Mk.3" }
+          { "type": "building", "id": "power_pole_mk3", "name": "Power Pole Mk.3" }
         ],
         "parents": ["power_poles_mk2"]
       },
@@ -178,7 +178,7 @@
           { "itemId": "ai_limiter", "name": "AI Limiter", "amount": 50 }
         ],
         "unlocks": [
-          { "type": "building", "id": "build_power_switch", "name": "Power Switch" }
+          { "type": "building", "id": "power_switch", "name": "Power Switch" }
         ],
         "parents": ["power_poles_mk3"]
       },
@@ -226,7 +226,7 @@
           { "itemId": "motor", "name": "Motor", "amount": 50 }
         ],
         "unlocks": [
-          { "type": "building", "id": "generator_geothermal", "name": "Geothermal Generator" }
+          { "type": "building", "id": "generator_geo_thermal", "name": "Geothermal Generator" }
         ],
         "parents": ["high_speed_connector"]
       },
@@ -242,7 +242,7 @@
           { "itemId": "quickwire", "name": "Quickwire", "amount": 500 }
         ],
         "unlocks": [
-          { "type": "building", "id": "build_priority_power_switch", "name": "Priority Power Switch" }
+          { "type": "building", "id": "priority_power_switch", "name": "Priority Power Switch" }
         ],
         "parents": ["power_switch"]
       }
@@ -367,7 +367,7 @@
         "name": "Stinger Research",
         "description": "Analyze remains of subterranean Stingers.",
         "x": 0,
-        "y": 2,
+        "y": 3,
         "icon": "stinger_remains",
         "cost": [
           { "itemId": "stinger_remains", "name": "Stinger Remains", "amount": 1 }
@@ -382,7 +382,7 @@
         "name": "Spitter Research",
         "description": "Analyze remains of fire-spitting creatures.",
         "x": 0,
-        "y": 3,
+        "y": 4,
         "icon": "spitter_remains",
         "cost": [
           { "itemId": "spitter_remains", "name": "Spitter Remains", "amount": 1 }
@@ -610,7 +610,7 @@
           { "itemId": "sam_fluctuator", "name": "SAM Fluctuator", "amount": 11 }
         ],
         "unlocks": [
-          { "type": "building", "id": "dimensional_depot_uploader", "name": "Dimensional Depot Uploader" }
+          { "type": "building", "id": "central_storage", "name": "Dimensional Depot Uploader" }
         ],
         "parents": ["mercer_sphere_analysis", "awesome"]
       },
@@ -654,7 +654,7 @@
           { "itemId": "computer", "name": "Computer", "amount": 50 }
         ],
         "unlocks": [
-          { "type": "building", "id": "alien_power_augmenter", "name": "Alien Power Augmenter" }
+          { "type": "building", "id": "alien_power_building", "name": "Alien Power Augmenter" }
         ],
         "parents": ["somersloop_analysis", "alien_energy_harvesting"]
       },
@@ -789,7 +789,7 @@
         "name": "Mycelia",
         "description": "Analyze cave fungal threads.",
         "x": 0,
-        "y": 2,
+        "y": 3,
         "cost": [
           { "itemId": "mycelia", "name": "Mycelia", "amount": 5 }
         ],
@@ -801,7 +801,7 @@
         "name": "Fabric",
         "description": "Synthesizing fabric using fungal mycelia and biomass.",
         "x": 1,
-        "y": 1,
+        "y": 1.5,
         "cost": [
           { "itemId": "mycelia", "name": "Mycelia", "amount": 25 },
           { "itemId": "biomass", "name": "Biomass", "amount": 100 }
@@ -816,7 +816,7 @@
         "name": "Toxic Cellular Modification",
         "description": "Researching toxic properties of mycelia for gas explosives.",
         "x": 1,
-        "y": 2,
+        "y": 4,
         "cost": [
           { "itemId": "nobelisk", "name": "Nobelisk", "amount": 10 },
           { "itemId": "mycelia", "name": "Mycelia", "amount": 100 },
@@ -832,7 +832,7 @@
         "name": "Medical Properties",
         "description": "Assess medical application of cave fungi.",
         "x": 1,
-        "y": 3,
+        "y": 5.5,
         "cost": [
           { "itemId": "mycelia", "name": "Mycelia", "amount": 25 },
           { "itemId": "stator", "name": "Stator", "amount": 10 }
@@ -903,7 +903,7 @@
         "name": "Vitamin Inhaler",
         "description": "Vitamin variant of the Medical Inhaler.",
         "x": 2,
-        "y": 4,
+        "y": 5,
         "cost": [
           { "itemId": "mycelia", "name": "Mycelia", "amount": 10 },
           { "itemId": "paleberry", "name": "Paleberry", "amount": 5 }
@@ -918,7 +918,7 @@
         "name": "Therapeutic Inhaler",
         "description": "Advanced healing inhaler variant.",
         "x": 2,
-        "y": 5,
+        "y": 6,
         "cost": [
           { "itemId": "mycelia", "name": "Mycelia", "amount": 15 },
           { "itemId": "bacon_agaric", "name": "Bacon Agaric", "amount": 1 },
@@ -1176,7 +1176,7 @@
           { "itemId": "computer", "name": "Computer", "amount": 50 }
         ],
         "unlocks": [
-          { "type": "building", "id": "build_radar_tower", "name": "Radar Tower" }
+          { "type": "building", "id": "radar_tower", "name": "Radar Tower" }
         ],
         "parents": ["crystal_oscillator"]
       },

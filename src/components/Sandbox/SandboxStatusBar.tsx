@@ -1,128 +1,139 @@
 /**
  * FICSIT Sandbox — Status Bar
  *
- * Bottom strip showing live factory simulation stats.
+ * Bottom armored telemetry strip showing live factory stats + collapsible shortcut reference.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { HelpCircle } from 'lucide-react';
 import type { FactoryStats } from '../../engine/sandbox/types';
 
 interface SandboxStatusBarProps {
   stats: FactoryStats;
 }
 
+const SHORTCUTS = [
+  ['S', 'Select / Move'],
+  ['B', 'Draw Belt'],
+  ['W / P', 'Power Wire'],
+  ['R', 'Rotate 90°'],
+  ['Hold Space', 'Pan'],
+  ['Shift + Click', 'Zoop / Multi-Select'],
+  ['Ctrl+Z / Y', 'Undo / Redo'],
+  ['Ctrl+D', 'Duplicate'],
+  ['Del', 'Delete Selected'],
+  ['Right Click', 'Cancel Tool'],
+] as const;
+
 export function SandboxStatusBar({ stats }: SandboxStatusBarProps) {
+  const [showHelp, setShowHelp] = useState(false);
+
   const effColor =
-    stats.efficiencyPct >= 80 ? '#22c55e' :
-    stats.efficiencyPct >= 50 ? '#f59e0b' :
+    stats.efficiencyPct >= 80 ? '#4ade80' :
+    stats.efficiencyPct >= 50 ? '#f48721' :
     '#ef4444';
 
   const netPower = (stats.totalPowerProductionMW ?? 0) - (stats.totalPowerConsumptionMW ?? 0);
   const netPowerColor =
     stats.trippedGridCount > 0 || netPower < 0 ? '#ef4444' :
-    netPower > 0 ? '#10b981' :
-    '#9ca3af';
+    netPower > 0 ? '#4ade80' :
+    '#94a3b8';
 
   return (
-    <div className="sandbox-status-bar">
+    <div className="sandbox-status-bar relative">
       {/* Machines */}
       <div className="status-stat">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <rect x="2" y="7" width="20" height="14" rx="2" />
-          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-        </svg>
-        <span>{stats.totalMachines}</span>
+        <span className="text-[#f48721] font-black">{stats.totalMachines}</span>
         <span className="status-unit">machines</span>
       </div>
 
-      <div className="status-divider">·</div>
-
       {/* Power Balance */}
       <div className="status-stat" title="Power Grid Balance (Capacity vs Demand)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-        </svg>
-        <span className="status-power-breakdown">
-          <span style={{ color: '#10b981' }} title="Total Power Capacity">{stats.totalPowerProductionMW.toFixed(0)}</span>
-          <span className="status-sub-unit">cap</span>
-          <span style={{ opacity: 0.4 }}>/</span>
-          <span style={{ color: '#f59e0b' }} title="Total Power Load">{stats.totalPowerConsumptionMW.toFixed(0)}</span>
-          <span className="status-sub-unit">load</span>
-        </span>
+        <span className="text-[#4ade80] tabular-nums">{stats.totalPowerProductionMW.toFixed(0)}</span>
+        <span className="status-unit">cap</span>
+        <span className="text-[#475569]">/</span>
+        <span className="text-[#f48721] tabular-nums">{stats.totalPowerConsumptionMW.toFixed(0)}</span>
+        <span className="status-unit">load</span>
         <span
-          className="status-power-net"
+          className="px-1.5 py-[1px] rounded text-[10px] font-black ml-1 border tabular-nums"
           style={{
-            background: stats.trippedGridCount > 0 || netPower < 0 ? '#ef444415' : '#10b98115',
+            background: stats.trippedGridCount > 0 || netPower < 0 ? 'rgba(239,68,68,0.14)' : 'rgba(74,222,128,0.12)',
             color: netPowerColor,
-            borderColor: netPowerColor + '33',
+            borderColor: `${netPowerColor}44`,
           }}
         >
           {netPower >= 0 ? '+' : ''}{netPower.toFixed(0)} MW
         </span>
       </div>
 
-      <div className="status-divider">·</div>
-
       {/* Efficiency */}
       <div className="status-stat">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={effColor} strokeWidth="2.5">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-        </svg>
-        <span style={{ color: effColor }}>{stats.efficiencyPct}%</span>
+        <span style={{ color: effColor }} className="tabular-nums">{stats.efficiencyPct}%</span>
         <span className="status-unit">efficiency</span>
       </div>
 
       {stats.bottleneckCount > 0 && (
-        <>
-          <div className="status-divider">·</div>
-          <div className="status-stat status-warning">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <span style={{ color: '#ef4444' }}>{stats.bottleneckCount}</span>
-            <span className="status-unit">bottlenecks</span>
-          </div>
-        </>
+        <div className="status-stat status-warning border-[#ef4444]/40">
+          <span className="text-[#ef4444] tabular-nums">{stats.bottleneckCount}</span>
+          <span className="text-[#ef4444] text-[10px]">bottlenecks</span>
+        </div>
       )}
 
       {stats.trippedGridCount > 0 && (
-        <>
-          <div className="status-divider">·</div>
-          <div className="status-stat status-tripped-flash">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <span style={{ color: '#ef4444', fontWeight: 'bold' }}>⚠️ FUSE TRIPPED ({stats.trippedGridCount})</span>
-          </div>
-        </>
+        <div className="status-stat status-tripped-flash border-[#ef4444]/55 bg-[#ef4444]/10">
+          <span className="text-[#ef4444] font-black">FUSE TRIPPED ({stats.trippedGridCount})</span>
+        </div>
       )}
 
       {stats.unpoweredMachineCount > 0 && stats.trippedGridCount === 0 && (
-        <>
-          <div className="status-divider">·</div>
-          <div className="status-stat" title="Machines with no power wire connected or zero grid power">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span style={{ color: '#f59e0b' }}>{stats.unpoweredMachineCount} unpowered</span>
-          </div>
-        </>
+        <div className="status-stat border-[#f48721]/40" title="Machines with no connected power wire">
+          <span className="text-[#f48721] tabular-nums">{stats.unpoweredMachineCount} unpowered</span>
+        </div>
       )}
 
-      {/* Right side — keyboard hints */}
-      <div className="status-hints">
-        <span>S: Select</span>
-        <span>B: Belt</span>
-        <span>W: Wire</span>
-        <span>Space: Pan</span>
-        <span>Del: Delete</span>
-        <span>Scroll: Zoom</span>
+      {/* Right side — concise hints + popover trigger */}
+      <div className="status-hints ml-auto relative">
+        <span className="hidden lg:inline">R: Rotate</span>
+        <span className="hidden lg:inline">Space: Pan</span>
+        <span className="hidden md:inline">Ctrl+Z: Undo</span>
+        <button
+          type="button"
+          onClick={() => setShowHelp((v) => !v)}
+          className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono font-bold cursor-pointer transition-colors ${
+            showHelp
+              ? 'bg-[#f48721] text-[#080a0f] border-[#ffb263]'
+              : 'bg-[#0a0d14] text-[#94a3b8] border-[#242c3d] hover:text-white hover:border-[#f48721]/60'
+          }`}
+          title="Show Sandbox keyboard shortcuts"
+        >
+          <HelpCircle size={11} />
+          <span>Shortcuts</span>
+        </button>
+
+        {showHelp && (
+          <div className="sf-plate absolute bottom-8 right-0 z-50 w-72 p-2 shadow-2xl">
+            <div className="sf-plate-head py-1.5 px-2.5">
+              <span className="sf-plate-head-title text-[9.5px]">Sandbox Controls</span>
+              <button
+                type="button"
+                onClick={() => setShowHelp(false)}
+                className="text-[10px] font-mono text-[#94a3b8] hover:text-white cursor-pointer"
+              >
+                ESC
+              </button>
+            </div>
+            <div className="sf-plate-well p-2.5 grid grid-cols-1 gap-1.5 text-[10.5px] font-mono">
+              {SHORTCUTS.map(([key, desc]) => (
+                <div key={key} className="flex items-center justify-between gap-2">
+                  <span className="px-1.5 py-0.5 rounded bg-[#141a26] border border-[#2a3448] text-[#f48721] font-bold">
+                    {key}
+                  </span>
+                  <span className="text-[#cbd5e1]">{desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
