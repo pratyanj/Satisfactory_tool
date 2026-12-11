@@ -166,7 +166,7 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                 {rawEntries.length} {rawEntries.length === 1 ? 'resource' : 'resources'}
               </span>
             </div>
-            <div className="flex flex-col gap-1.5 max-h-[190px] overflow-y-auto pr-1 sf-tscroll">
+            <div className="flex flex-col gap-1.5 max-h-[218px] overflow-y-auto pr-1 py-0.5 sf-tscroll">
               {rawEntries.map(([itemId, rate]) => {
                 const item = items[itemId];
                 const barPct = maxRawRate > 0 ? Math.max(6, (rate / maxRawRate) * 100) : 0;
@@ -181,7 +181,7 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                           idKey={itemId}
                           fallbackUrl={item?.imageUrl}
                           alt={item?.name || itemId}
-                          className="w-5 h-5 object-contain"
+                          className="w-8 h-8 object-contain"
                         />
                       )}
                     </div>
@@ -221,31 +221,31 @@ export function Summary({ summary, worldSettings }: SummaryProps) {
                 {totalBuildings.toLocaleString()} total
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[190px] overflow-y-auto pr-1 sf-tscroll content-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-2 max-h-[218px] overflow-y-auto px-0.5 py-1 sf-tscroll content-start">
               {buildingEntries.map(([machineId, count]) => {
                 const machine = machines[machineId];
+                const machineName = machine?.name || machineId;
                 const displayCount = isFinite(count) ? Math.ceil(count * 10) / 10 : Math.ceil(count);
                 return (
                   <div
                     key={machineId}
-                    className="sf-plate-subwell flex items-center gap-2 px-2 py-1.5"
+                    className="sf-building-card"
+                    title={`${machineName} ×${displayCount}`}
                   >
-                    <div className="sf-plate-icon-well w-6 h-6 shrink-0 flex items-center justify-center overflow-hidden">
+                    <div className="sf-building-medallion">
                       {(machine?.imageUrl || machineId) && (
                         <AppImage
                           idKey={machineId}
                           fallbackUrl={machine?.imageUrl}
-                          alt={machine?.name || machineId}
-                          className="w-5 h-5 object-contain"
+                          alt={machineName}
+                          className="w-9 h-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
                         />
                       )}
                     </div>
-                    <span className="text-[11px] text-[#e2e8f0] font-medium truncate flex-1">
-                      {machine?.name || machineId}
-                    </span>
-                    <span className="font-mono text-[#f48721] font-extrabold text-[11px] shrink-0 tabular-nums">
-                      ×{displayCount}
-                    </span>
+                    <div className="sf-building-body">
+                      <span className="sf-building-name">{machineName}</span>
+                      <span className="sf-building-count">×{displayCount}</span>
+                    </div>
                   </div>
                 );
               })}

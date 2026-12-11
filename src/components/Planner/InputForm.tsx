@@ -99,11 +99,93 @@ function HardwareBaselineCard({
   );
 }
 
+interface DecimalInputProps {
+  value: number;
+  min: number;
+  max?: number;
+  ariaLabel?: string;
+  className?: string;
+  onChange: (next: number) => void;
+}
+
+/** Shared decimal/integer text input that avoids browser step/min traps while typing. */
+function DecimalInput({
+  value,
+  min,
+  max,
+  ariaLabel,
+  className,
+  onChange,
+}: DecimalInputProps) {
+  const clamp = (raw: number) => {
+    const rounded = Math.round(raw * 10000) / 10000;
+    const lowerBounded = Math.max(min, rounded);
+    return max !== undefined ? Math.min(max, lowerBounded) : lowerBounded;
+  };
+
+  const [draft, setDraft] = useState<string>(() => String(value));
+  const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(String(value));
+    }
+  }, [value, isEditing]);
+
+  const commitDraft = (raw: string) => {
+    const parsed = parseFloat(raw);
+    if (!Number.isFinite(parsed) || (min > 0 && parsed <= 0)) {
+      setDraft(String(value));
+      return;
+    }
+    const next = clamp(parsed);
+    onChange(next);
+    setDraft(String(next));
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      aria-label={ariaLabel}
+      value={draft}
+      onFocus={() => setIsEditing(true)}
+      onChange={(e) => {
+        const normalized = e.target.value.replace(',', '.');
+        if (normalized !== '' && !/^\d*(?:\.\d*)?$/.test(normalized)) return;
+        setDraft(normalized);
+        const parsed = parseFloat(normalized);
+        if (Number.isFinite(parsed) && parsed >= min && (max === undefined || parsed <= max)) {
+          onChange(Math.round(parsed * 10000) / 10000);
+        }
+      }}
+      onBlur={() => {
+        setIsEditing(false);
+        commitDraft(draft);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          const parsed = parseFloat(draft);
+          const needsNormalization = !Number.isFinite(parsed) || parsed < min || (max !== undefined && parsed > max);
+          if (needsNormalization) {
+            e.preventDefault();
+            setIsEditing(false);
+            commitDraft(draft);
+          } else {
+            setIsEditing(false);
+            setDraft(String(clamp(parsed)));
+          }
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
 interface StepperNumberBoxProps {
   value: number;
   min: number;
   max?: number;
-  step?: number;
   arrowStep?: number;
   prefix?: string;
   suffix?: string;
@@ -111,12 +193,11 @@ interface StepperNumberBoxProps {
   onChange: (next: number) => void;
 }
 
-/** Joined metallic stepper field with crisp up/down FICSIT orange arrows. */
+/** Joined metallic stepper field supporting arbitrary integers and decimals with FICSIT orange arrows. */
 function StepperNumberBox({
   value,
   min,
   max,
-  step = 1,
   arrowStep = 1,
   prefix,
   suffix,
@@ -124,9 +205,20 @@ function StepperNumberBox({
   onChange,
 }: StepperNumberBoxProps) {
   const clamp = (raw: number) => {
-    const rounded = Math.round(raw * 1000) / 1000;
+    const rounded = Math.round(raw * 10000) / 10000;
     const lowerBounded = Math.max(min, rounded);
     return max !== undefined ? Math.min(max, lowerBounded) : lowerBounded;
+  };
+
+  const stepBy = (delta: number) => {
+    let nextRaw = value + delta;
+    // Avoid getting stuck on fractional minimums (like 0.001 -> 10.001 -> 30.001) when using large arrow steps.
+    if (delta < 0 && value > 1 && nextRaw <= 0 && min < 1) {
+      nextRaw = 1;
+    } else if (delta >= 1 && value === min && min < 0.1) {
+      nextRaw = delta;
+    }
+    onChange(clamp(nextRaw));
   };
 
   return (
@@ -137,17 +229,11 @@ function StepperNumberBox({
         </span>
       )}
       <div className="flex items-center gap-1 px-2 py-1">
-        <input
-          type="number"
-          step={step}
+        <DecimalInput
+          value={value}
           min={min}
           max={max}
-          value={value}
-          onChange={(e) => {
-            const parsed = parseFloat(e.target.value);
-            if (Number.isNaN(parsed)) return;
-            onChange(clamp(parsed));
-          }}
+          onChange={onChange}
           className={`${widthClass} text-right text-xs font-mono font-black text-white bg-transparent border-none outline-none tabular-nums`}
         />
         {suffix && (
@@ -159,7 +245,7 @@ function StepperNumberBox({
       <div className="flex flex-col border-l border-[#232b3d] bg-[#101520]">
         <button
           type="button"
-          onClick={() => onChange(clamp(value + arrowStep))}
+          onClick={() => stepBy(arrowStep)}
           aria-label="Increase value"
           className="px-1.5 flex-1 flex items-center justify-center text-[#f48721] hover:bg-[#f48721]/20 hover:text-[#ffb263] transition-colors cursor-pointer"
         >
@@ -167,7 +253,7 @@ function StepperNumberBox({
         </button>
         <button
           type="button"
-          onClick={() => onChange(clamp(value - arrowStep))}
+          onClick={() => stepBy(-arrowStep)}
           aria-label="Decrease value"
           className="px-1.5 flex-1 flex items-center justify-center text-[#f48721] hover:bg-[#f48721]/20 hover:text-[#ffb263] border-t border-[#1e2536] transition-colors cursor-pointer"
         >
@@ -540,8 +626,8 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
   const pipeSpec = pipeTier === 'mk2' ? '600 m³/m' : '300 m³/m';
 
   return (
-    <div className="sf-prod-armor-wrap relative w-full h-full">
-      <form onSubmit={handleSubmit} className="sf-prod-armor-frame relative w-full h-full text-white">
+    <div className="sf-prod-armor-wrap relative w-full min-h-full flex flex-col">
+      <form onSubmit={handleSubmit} className="sf-prod-armor-frame relative w-full flex-1 text-white">
         <span className="sf-prod-bracket sf-prod-bracket--lt" aria-hidden="true" />
         <span className="sf-prod-bracket sf-prod-bracket--lb" aria-hidden="true" />
         <span className="sf-prod-bracket sf-prod-bracket--rt" aria-hidden="true" />
@@ -674,13 +760,12 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                           <StepperNumberBox
                             value={target.rate}
                             min={0.001}
-                            step={1}
                             arrowStep={10}
                             suffix="/m"
-                            widthClass="w-14"
+                            widthClass="w-16"
                             onChange={(next) => {
                               const n = [...targets];
-                              n[idx].rate = next;
+                              n[idx] = { ...n[idx], rate: next };
                               updateFormState(n, minerId, beltId, recipeSelections);
                             }}
                           />
@@ -692,7 +777,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
                               <select
                                 value={target.recipeId || ''}
-                                onChange={(e) => { const n = [...targets]; n[idx].recipeId = e.target.value; updateFormState(n, minerId, beltId, recipeSelections); }}
+                                onChange={(e) => { const n = [...targets]; n[idx] = { ...n[idx], recipeId: e.target.value }; updateFormState(n, minerId, beltId, recipeSelections); }}
                                 className="text-[11px] font-mono text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none max-w-[155px]"
                               >
                                 {recipes.filter(r => r.outputItemId === target.itemId).map(r => (
@@ -705,13 +790,12 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             <StepperNumberBox
                               value={target.machineCount ?? 1}
                               min={0.1}
-                              step={0.1}
                               arrowStep={1}
                               prefix="×"
-                              widthClass="w-10"
+                              widthClass="w-12"
                               onChange={(next) => {
                                 const n = [...targets];
-                                n[idx].machineCount = next;
+                                n[idx] = { ...n[idx], machineCount: next };
                                 updateFormState(n, minerId, beltId, recipeSelections);
                               }}
                             />
@@ -724,7 +808,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
                               <select
                                 value={target.beltTier || 'mk1'}
-                                onChange={(e) => { const n = [...targets]; n[idx].beltTier = e.target.value as BeltId; updateFormState(n, minerId, beltId, recipeSelections); }}
+                                onChange={(e) => { const n = [...targets]; n[idx] = { ...n[idx], beltTier: e.target.value as BeltId }; updateFormState(n, minerId, beltId, recipeSelections); }}
                                 className="text-[11px] font-mono text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none"
                               >
                                 {availableBelts.map(b => <option key={b.id} value={b.id} className="bg-[#111214]">{b.name}</option>)}
@@ -734,13 +818,12 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             <StepperNumberBox
                               value={target.beltCount ?? 1}
                               min={0.1}
-                              step={0.1}
                               arrowStep={1}
                               prefix="×"
-                              widthClass="w-10"
+                              widthClass="w-12"
                               onChange={(next) => {
                                 const n = [...targets];
-                                n[idx].beltCount = next;
+                                n[idx] = { ...n[idx], beltCount: next };
                                 updateFormState(n, minerId, beltId, recipeSelections);
                               }}
                             />
@@ -753,7 +836,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             <div className="relative flex items-center rounded-[5px] px-2.5 py-1.5 bg-[#0e131d] border border-[#2b3448] hover:border-[#f48721]/60 transition-colors">
                               <select
                                 value={target.pipeTier || 'mk1'}
-                                onChange={(e) => { const n = [...targets]; n[idx].pipeTier = e.target.value as 'mk1' | 'mk2'; updateFormState(n, minerId, beltId, recipeSelections); }}
+                                onChange={(e) => { const n = [...targets]; n[idx] = { ...n[idx], pipeTier: e.target.value as 'mk1' | 'mk2' }; updateFormState(n, minerId, beltId, recipeSelections); }}
                                 className="text-[11px] font-mono text-[#e2e8f0] bg-transparent border-none outline-none cursor-pointer pr-4 appearance-none"
                               >
                                 <option value="mk1" className="bg-[#111214]">Mk.1 (300/m)</option>
@@ -764,13 +847,12 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             <StepperNumberBox
                               value={target.pipeCount ?? 1}
                               min={0.1}
-                              step={0.1}
                               arrowStep={1}
                               prefix="×"
-                              widthClass="w-10"
+                              widthClass="w-12"
                               onChange={(next) => {
                                 const n = [...targets];
-                                n[idx].pipeCount = next;
+                                n[idx] = { ...n[idx], pipeCount: next };
                                 updateFormState(n, minerId, beltId, recipeSelections);
                               }}
                             />
@@ -782,7 +864,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                           <>
                             <select
                               value={target.nodePurity || defaultNodePurity}
-                              onChange={(e) => { const n = [...targets]; n[idx].nodePurity = e.target.value as NodePurity; updateFormState(n, minerId, beltId, recipeSelections); }}
+                              onChange={(e) => { const n = [...targets]; n[idx] = { ...n[idx], nodePurity: e.target.value as NodePurity }; updateFormState(n, minerId, beltId, recipeSelections); }}
                               className="text-[10.5px] font-mono text-[#e2e8f0] bg-[#0e131d] border border-[#2b3448] rounded-[5px] px-2 py-1.5 outline-none cursor-pointer"
                             >
                               <option value="impure" className="bg-[#111214]">Impure</option>
@@ -791,7 +873,7 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                             </select>
                             <select
                               value={target.nodeMinerId || 'miner_mk1'}
-                              onChange={(e) => { const n = [...targets]; n[idx].nodeMinerId = e.target.value as MachineId; updateFormState(n, minerId, beltId, recipeSelections); }}
+                              onChange={(e) => { const n = [...targets]; n[idx] = { ...n[idx], nodeMinerId: e.target.value as MachineId }; updateFormState(n, minerId, beltId, recipeSelections); }}
                               className="text-[10.5px] font-mono text-[#e2e8f0] bg-[#0e131d] border border-[#2b3448] rounded-[5px] px-2 py-1.5 outline-none cursor-pointer"
                             >
                               {availableMiners.map(m => <option key={m.id} value={m.id} className="bg-[#111214]">{m.name.replace('Miner ', '')}</option>)}
@@ -800,13 +882,12 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                               value={target.nodeClockSpeed ?? 100}
                               min={1}
                               max={250}
-                              step={1}
                               arrowStep={25}
                               suffix="%"
-                              widthClass="w-10"
+                              widthClass="w-12"
                               onChange={(next) => {
                                 const n = [...targets];
-                                n[idx].nodeClockSpeed = next;
+                                n[idx] = { ...n[idx], nodeClockSpeed: next };
                                 updateFormState(n, minerId, beltId, recipeSelections);
                               }}
                             />
@@ -886,15 +967,16 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
                         </button>
 
                         <div className="flex items-center gap-1 rounded px-2 py-1 focus-within:border-[#2dd4bf]" style={{ background: '#080a0f', border: '1px solid #262e40' }}>
-                          <input
-                            type="number" step="any" min="0.001" value={inp.rate}
-                            onChange={(e) => {
-                              const parsed = parseFloat(e.target.value);
+                          <DecimalInput
+                            value={inp.rate}
+                            min={0}
+                            ariaLabel={`${itemData?.name || inp.itemId} available rate`}
+                            onChange={(next) => {
                               const n = [...availableInputs];
-                              n[idx].rate = isNaN(parsed) || parsed < 0 ? 0 : Math.round(parsed * 1000) / 1000;
+                              n[idx] = { ...n[idx], rate: next };
                               setAvailableInputs(n);
                             }}
-                            className="w-16 text-right text-xs font-mono font-bold text-[#2dd4bf] bg-transparent border-none outline-none"
+                            className="w-16 text-right text-xs font-mono font-bold text-[#2dd4bf] bg-transparent border-none outline-none tabular-nums"
                           />
                           <span className="text-[9px] text-[#6b7280] font-mono">/m</span>
                         </div>
@@ -972,105 +1054,107 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
           </div>
 
           {/* ── Bottom Armored Control Dock & Primary CTA ── */}
-          <div className="relative z-10 flex flex-wrap items-center gap-2 pt-0.5 mt-auto">
-            {/* Alt Recipes */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => toggleDrawer('alt')}
-                className={`sf-prod-dock-btn ${activeDrawer === 'alt' || altCount > 0 ? 'is-active' : ''}`}
-              >
-                <FlaskConical size={12} />
-                <span>Alt Recipes</span>
-                {altCount > 0 && (
-                  <span className="bg-[#f48721] text-black text-[8.5px] font-black rounded px-1">
-                    {altCount}
-                  </span>
-                )}
-                {activeDrawer === 'alt' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-              </button>
-              {altCount > 0 && (
+          <div className="relative z-10 flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 pt-0.5 mt-auto">
+            <div className="flex flex-wrap md:flex-nowrap items-center gap-1 min-w-0">
+              {/* Alt Recipes */}
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRecipeSelections({}); }}
-                  className="p-1 text-[#6b7280] hover:text-[#f48721] transition-colors cursor-pointer"
-                  title="Reset alt recipes"
+                  onClick={() => toggleDrawer('alt')}
+                  className={`sf-prod-dock-btn ${activeDrawer === 'alt' || altCount > 0 ? 'is-active' : ''}`}
                 >
-                  <RotateCcw size={11} />
-                </button>
-              )}
-            </div>
-
-            {/* World Settings */}
-            {(() => {
-              const worldActive = hasActiveWorldSettings({
-                recipeCostMultiplier: costMultiplier,
-                powerMultiplier,
-                defaultNodePurity,
-              });
-              const activeSummaryParts: string[] = [];
-              if (Math.abs(costMultiplier - 1) > 1e-9) activeSummaryParts.push(`${formatMultiplier(costMultiplier)}× Cost`);
-              if (Math.abs(powerMultiplier - 1) > 1e-9) activeSummaryParts.push(`${formatMultiplier(powerMultiplier)}× Pwr`);
-              if (defaultNodePurity !== 'normal') activeSummaryParts.push(defaultNodePurity.toUpperCase());
-              return (
-                <button
-                  type="button"
-                  onClick={() => toggleDrawer('world')}
-                  title="Satisfactory 1.2 World Settings / Game Mode Multipliers (Recipe Cost, Power Consumption, Node Purity)"
-                  className={`sf-prod-dock-btn shrink-0 ${activeDrawer === 'world' || worldActive ? 'is-active' : ''}`}
-                >
-                  <Globe size={12} />
-                  <span>World Settings</span>
-                  {activeSummaryParts.length > 0 && (
+                  <FlaskConical size={12} />
+                  <span>Alt Recipes</span>
+                  {altCount > 0 && (
                     <span className="bg-[#f48721] text-black text-[8.5px] font-black rounded px-1">
-                      {activeSummaryParts.join(' · ')}
+                      {altCount}
                     </span>
                   )}
-                  {activeDrawer === 'world' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                  {activeDrawer === 'alt' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                 </button>
-              );
-            })()}
+                {altCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRecipeSelections({}); }}
+                    className="p-1 text-[#6b7280] hover:text-[#f48721] transition-colors cursor-pointer"
+                    title="Reset alt recipes"
+                  >
+                    <RotateCcw size={11} />
+                  </button>
+                )}
+              </div>
 
-            {/* Machine Tuning toggle */}
-            {(() => {
-              const isTuned = overclock !== 100 || somersloopMultiplier !== 1 || disableAnimations;
-              return (
-                <button
-                  type="button"
-                  onClick={() => toggleDrawer('tuning')}
-                  className={`sf-prod-dock-btn shrink-0 ${activeDrawer === 'tuning' || isTuned ? 'is-active' : ''}`}
-                >
-                  <SlidersHorizontal size={12} />
-                  <span>{isTuned ? 'Tuned' : 'Tuning'}</span>
-                  {activeDrawer === 'tuning' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-                </button>
-              );
-            })()}
+              {/* World Settings */}
+              {(() => {
+                const worldActive = hasActiveWorldSettings({
+                  recipeCostMultiplier: costMultiplier,
+                  powerMultiplier,
+                  defaultNodePurity,
+                });
+                const activeSummaryParts: string[] = [];
+                if (Math.abs(costMultiplier - 1) > 1e-9) activeSummaryParts.push(`${formatMultiplier(costMultiplier)}× Cost`);
+                if (Math.abs(powerMultiplier - 1) > 1e-9) activeSummaryParts.push(`${formatMultiplier(powerMultiplier)}× Pwr`);
+                if (defaultNodePurity !== 'normal') activeSummaryParts.push(defaultNodePurity.toUpperCase());
+                return (
+                  <button
+                    type="button"
+                    onClick={() => toggleDrawer('world')}
+                    title="Satisfactory 1.2 World Settings / Game Mode Multipliers (Recipe Cost, Power Consumption, Node Purity)"
+                    className={`sf-prod-dock-btn shrink-0 ${activeDrawer === 'world' || worldActive ? 'is-active' : ''}`}
+                  >
+                    <Globe size={12} />
+                    <span>World Settings</span>
+                    {activeSummaryParts.length > 0 && (
+                      <span className="bg-[#f48721] text-black text-[8.5px] font-black rounded px-1">
+                        {activeSummaryParts.join(' · ')}
+                      </span>
+                    )}
+                    {activeDrawer === 'world' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                  </button>
+                );
+              })()}
 
-            {/* Whole Machines toggle */}
-            <button
-              type="button"
-              onClick={() => setWholeMachineMode(v => !v)}
-              title="Round every machine up to a whole unit (no fractional clocks); route the surplus to an Awesome Sink"
-              className="sf-prod-dock-btn shrink-0"
-              style={
-                wholeMachineMode
-                  ? {
-                      borderColor: 'rgba(74, 222, 128, 0.55)',
-                      color: '#4ade80',
-                      background: 'linear-gradient(180deg, rgba(34, 197, 94, 0.16) 0%, rgba(16, 20, 30, 0.96) 100%)',
-                    }
-                  : undefined
-              }
-            >
-              <Box size={12} />
-              <span>Whole Machines</span>
-            </button>
+              {/* Machine Tuning toggle */}
+              {(() => {
+                const isTuned = overclock !== 100 || somersloopMultiplier !== 1 || disableAnimations;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => toggleDrawer('tuning')}
+                    className={`sf-prod-dock-btn shrink-0 ${activeDrawer === 'tuning' || isTuned ? 'is-active' : ''}`}
+                  >
+                    <SlidersHorizontal size={12} />
+                    <span>{isTuned ? 'Tuned' : 'Tuning'}</span>
+                    {activeDrawer === 'tuning' ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                  </button>
+                );
+              })()}
+
+              {/* Whole Machines toggle */}
+              <button
+                type="button"
+                onClick={() => setWholeMachineMode(v => !v)}
+                title="Round every machine up to a whole unit (no fractional clocks); route the surplus to an Awesome Sink"
+                className="sf-prod-dock-btn shrink-0"
+                style={
+                  wholeMachineMode
+                    ? {
+                        borderColor: 'rgba(74, 222, 128, 0.55)',
+                        color: '#4ade80',
+                        background: 'linear-gradient(180deg, rgba(34, 197, 94, 0.16) 0%, rgba(16, 20, 30, 0.96) 100%)',
+                      }
+                    : undefined
+                }
+              >
+                <Box size={12} />
+                <span>Whole Machines</span>
+              </button>
+            </div>
 
             {/* Primary Armored CTA */}
             <button
               type="submit"
-              className="sf-prod-calc-btn shrink-0 w-full sm:w-auto sm:ml-auto"
+              className="sf-prod-calc-btn shrink-0 w-full md:w-auto"
             >
               <span className="sf-btn-scanner absolute inset-0 pointer-events-none z-10" />
               <Calculator size={13} className="relative z-20" />
@@ -1235,35 +1319,57 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
 
         {/* ── Drawer: Machine Tuning Panel ── */}
         {activeDrawer === 'tuning' && (
-          <div className="sf-plate-well relative z-10 flex flex-col gap-3.5 px-4 py-3">
+          <div className="sf-plate-well relative z-10 flex flex-col gap-3 px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal size={11} className="text-[#f48721]" />
+                <span className="text-[9px] font-mono tracking-[0.22em] text-[#f48721] uppercase font-bold">
+                  Machine Tuning // Overclock &amp; Somersloop
+                </span>
+              </div>
+              {(overclock !== 100 || somersloopMultiplier !== 1 || disableAnimations) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverclock(100);
+                    setSomersloopMultiplier(1);
+                    setDisableAnimations(false);
+                  }}
+                  className="flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider text-[#8E9299] hover:text-[#f48721] transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={10} />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
 
             {/* First Row: Overclock and Somersloop */}
             <div className="flex flex-wrap items-center gap-4">
               {/* Overclock value */}
               <div className="flex flex-col gap-0.5 shrink-0" style={{ minWidth: 80 }}>
-                <span className="text-[8px] font-mono tracking-[0.2em] text-[#445060] uppercase">Overclock</span>
-                <span className="text-xl font-black font-mono leading-none" style={{ color: overclock > 100 ? '#f48721' : overclock < 100 ? '#22c55e' : '#8E9299' }}>
-                  {overclock}<span className="text-[10px] text-[#445060]">%</span>
+                <span className="text-[8.5px] font-mono tracking-[0.2em] text-[#cbd5e1] uppercase font-bold">Overclock</span>
+                <span className="text-xl font-black font-mono leading-none" style={{ color: overclock > 100 ? '#f48721' : overclock < 100 ? '#22c55e' : '#e2e8f0' }}>
+                  {overclock}<span className="text-[10px] text-[#8E9299]">%</span>
                 </span>
               </div>
 
               {/* Slider */}
               <div className="flex items-center gap-2 flex-grow min-w-[150px]">
-                <span className="text-[9px] font-mono text-[#333840]">1</span>
+                <span className="text-[9px] font-mono text-[#8E9299]">1%</span>
                 <input
                   type="range" min="1" max="250" value={overclock}
                   onChange={(e) => setOverclock(Number(e.target.value))}
                   className="flex-grow cursor-pointer"
                   style={{ accentColor: '#f48721', height: 4, outline: 'none' }}
                 />
-                <span className="text-[9px] font-mono text-[#333840]">250</span>
+                <span className="text-[9px] font-mono text-[#8E9299]">250%</span>
               </div>
 
               <div style={{ width: 1, height: 28, background: '#1e2128', flexShrink: 0 }} className="hidden md:block" />
 
               {/* Somersloop */}
-              <div className="flex flex-col gap-0.5 shrink-0" style={{ minWidth: 100 }}>
-                <span className="text-[8px] font-mono tracking-[0.2em] text-[#445060] uppercase">Somersloop</span>
+              <div className="flex flex-col gap-0.5 shrink-0" style={{ minWidth: 112 }}>
+                <span className="text-[8.5px] font-mono tracking-[0.2em] text-[#cbd5e1] uppercase font-bold">Somersloop</span>
                 <CustomSelect
                   value={String(somersloopMultiplier)}
                   onChange={(val) => setSomersloopMultiplier(Number(val))}
@@ -1292,18 +1398,18 @@ export function InputForm({ onCalculate, initialValues }: InputFormProps) {
               <button
                 type="button"
                 onClick={() => setDisableAnimations(v => !v)}
-                className="flex items-center gap-2 px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest transition-all rounded justify-start text-left"
+                className="flex items-center gap-2 px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest transition-all rounded justify-start text-left cursor-pointer"
                 style={{
-                  background: disableAnimations ? 'rgba(239,68,68,0.08)' : '#0d0f12',
-                  border: `1px solid ${disableAnimations ? '#ef444455' : '#1e2128'}`,
-                  color: disableAnimations ? '#ef4444' : '#555b66',
+                  background: disableAnimations ? 'rgba(239,68,68,0.12)' : '#0d111a',
+                  border: `1px solid ${disableAnimations ? '#ef444466' : '#2b3448'}`,
+                  color: disableAnimations ? '#f87171' : '#cbd5e1',
                 }}
               >
                 <span
                   style={{
-                    width: 8, height: 8, borderRadius: 2, flexShrink: 0,
+                    width: 10, height: 10, borderRadius: 2, flexShrink: 0,
                     background: disableAnimations ? '#ef4444' : 'transparent',
-                    border: `1px solid ${disableAnimations ? '#ef4444' : '#3a3d44'}`,
+                    border: `1px solid ${disableAnimations ? '#ef4444' : '#64748b'}`,
                   }}
                 />
                 <span>Disable Edge Flow Animations</span>
